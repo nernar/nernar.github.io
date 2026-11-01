@@ -100037,13 +100037,13 @@ declare namespace java {
 			public equals(param0: any): boolean;
 			public replace(param0: any, param1: any): any;
 			public compute(param0: any, param1: any /* any<any,any,any>*/): any;
-			public containsValue(param0: any): boolean;
+			public containsValue(param0: K): boolean;
 			public replace(param0: any, param1: any, param2: any): boolean;
-			public get(param0: any): any;
+			public get(param0: K): V;
 			public forEach(param0: any /* any<any,any>*/): void;
-			public getOrDefault(param0: any, param1: any): any;
+			public getOrDefault(param0: K, param1: V): any;
 			public putIfAbsent(param0: any, param1: any): any;
-			public remove(param0: any): any;
+			public remove(param0: K): any;
 			public putAll(param0: java.util.Map<any,any>): void;
 			public values(): java.util.Collection<any>;
 			public constructor(param0: number, param1: number);
@@ -100057,11 +100057,11 @@ declare namespace java {
 			public constructor(param0: java.util.Map<any,any>);
 			public constructor();
 			public computeIfAbsent(param0: any, param1: any /* any<any,any>*/): any;
-			public put(param0: any, param1: any): any;
+			public put(key: K, value: V): any;
 			public merge(param0: any, param1: any, param2: any /* any<any,any,any>*/): any;
 			public clone(): any;
 			public remove(param0: any, param1: any): boolean;
-			public containsKey(param0: any): boolean;
+			public containsKey(param0: K): boolean;
 			public hashCode(): number;
 		}
 	}
