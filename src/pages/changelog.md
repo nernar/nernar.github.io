@@ -4,6 +4,152 @@ toc_max_heading_level: 2
 
 # Changelog
 
+## 3.2.0b129
+
+Major update: new multi-biome dimension generator, rewritten saves and tile entities, new script and java APIs, as well as dozens smaller features and improvements, and more than a hundred different fixes
+
+### New Features {#3.2.0b129-new-features}
+
+- New mod browser and mod manager, migrated to [icmods](https://inner-core.org) (@rislaed)
+- New multi-biome generator for [custom dimensions](/api/class/Dimensions.CustomDimension), allowing multiple biomes with their own terrain in one dimension (@rislaed)
+  - New layered generator type ([LayeredBiomeGenerator](/api/class/Dimensions.LayeredBiomeGenerator)), used when the description has a `biomes` field: biomes are distributed by noise map and value ranges, each having its own terrain layers
+  - Smooth transitions between biomes: biome noises can be blended, and terrain height is blurred across biome borders
+  - `preLayers` and `postLayers` apply terrain layers to the whole dimension before and after biome layers; air can now be used as a terrain base material
+  - Named & reusable noises: can be referenced by name anywhere a noise is expected, inheritance supported
+  - New octave types: `simplex` (3D), `perlin_gradient`, `ridged` and worley variants (`worley`/`worley_f1`/`cellular`, `worley_f2`, `worley_f2_f1`/`worley_edge`, `worley_cell`)
+  - Generated values can be queried from code
+- Mod scripts are now compiled to java bytecode at load time and cached for future runs, which boosts in-game mod performance (@zheka2304)
+  - Scripts with identical sources share compiled code cache
+  - Large scripts are split into parts for compilation
+  - Compilation is limited to 90 seconds per launch; after that, scripts load from the cache or run interpreted (Core Engine is always compiled)
+  - Cache, initialization and generator fixes; script line numbers now start from 1
+- New [ActorComponentManager](/api/namespace/ActorComponentManager) module for storing mod data directly in entity saves, based on new serialization API (@reider745, @zheka2304)
+  - Data is stored per entity under named scopes and is saved together with the entity itself
+  - Supports raw data, immutable values and Java or script component objects; the API is available to both Java and scripts
+- Most of the API is now covered by automated on-device LLM-written tests; many dozens of bugs they found are fixed, see fixes section (@zheka2304)
+  - Real mod sources were surveyed to find, test and support existing usage patterns, even borderline incorrect ones
+
+### ICSTD Features {#3.2.0b129-icstd-features}
+
+- New serialization API (@zheka2304)
+  - World saves, [Saver](/api/namespace/Saver), containers, [item extra](/api/class/ItemExtraData) and updatables are rewritten on top of it
+  - New scope-based java-oriented serialization API with full script support, which is now used to handle all saves, including scripts, legacy data and network
+  - More robust saves: data is not lost on scope save/load failures
+  - Save errors show stack traces as a tree and are grouped by message with counts
+  - [Saver.registerObjectSaver](/api/namespace/Saver#registerObjectSaver) returns a string id; legacy API is kept compatible
+  - Objects with numeric keys load back correctly
+- GameObjectManager/scene API - a new java-oriented tile entity backend with new capabilities (@zheka2304)
+  - Script [TileEntities](/api/namespace/TileEntity) now run on top of it, with full compatibility and all (both old and new) features supported
+  - Old tile entity saves are migrated automatically
+  - New API for java-based tile entities is introduced, both kinds of tile entities running on the same backend and compatible between scripts and java
+  - The scene API is designed to support more than tile entities and will serve as a base for a new generic game object API
+  - Tile entities on vanilla blocks get their own type names, and [destroyTileEntity](/api/namespace/TileEntity#destroyTileEntity) returns `false` for an already destroyed tile entity
+- [ItemContainer](/api/class/ItemContainer) moved to icstd with codegen bindings and synced network data; the old class is kept a stub for compatibility (@zheka2304)
+- Added new icstd NetworkModule for java mods with typed packets support (@zheka2304)
+- Codegen improvements: faster access to API objects, `instanceof` support, default-argument overloads (@zheka2304)
+  - Behavior change: `null` or `undefined` passed to a required object or string argument now throws, better value conversion
+
+### API Improvements and Refinements {#3.2.0b129-api-improvements-and-refinements}
+
+- Entity riding API improvements (@rislaed)
+  - Added [Entity.stopRiding](/api/namespace/Entity#stopRiding), [getRiderCount](/api/namespace/Entity#getRiderCount), [getRider(index)](/api/namespace/Entity#getRider) and [canRide](/api/namespace/Entity#canRide)
+  - Added preventable *EntityMount*/*EntityDismount* events with *Local* variants
+  - [Entity.rideAnimal](/api/namespace/Entity#rideAnimal) now really mounts the entity
+- Block placement changes (@rislaed)
+  - Added [Block.registerInplaceFunction](/api/namespace/Block#registerInplaceFunction)
+  - Place functions are called only when the place position is not obstructed
+  - `coords.relative` passed to place functions is the actual place position
+  - A place function that returns nothing no longer consumes the item unless the block changed
+- Valid spawn position on dimension transfer (@rislaed, @zheka2304)
+  - Entities moved with [Dimensions.transfer](/api/namespace/Dimensions#transfer) (except to or from the Nether) are placed at a valid spawn position near the arrival point
+  - The position is found the same way as for End gateway exits
+  - It is applied before *CustomDimensionTransfer* is called, so a position set in the callback takes priority
+- Recipe changes (@zheka2304)
+  - Prefixed workbench recipes are no longer added to the vanilla crafting table
+  - Shaped recipe ingredients may leave out the data value
+  - Shapeless recipes accept a flat id, data list
+  - Recipe results with data `-1` match any data
+  - [Recipes.addFurnace](/api/namespace/Recipes#addFurnace) with invalid ids logs an error and skips the recipe
+- UI frame texture improvements (@rislaed)
+  - Scale parameter in frame descriptions, animated textures
+  - Fixed frame region extraction for odd-sized frames
+- Debug modpack snapshots, which pack the current modpack and worlds for bug reports, in the Debug Utils page (@zheka2304)
+- Added preventable *LocalChatSent*, *LocalChatReceived*, *ServerChat* and *ServerCommand* events (@rislaed)
+- Added [Game.getUsername](/api/namespace/Game#getUsername) and [PlayerActor.getName](/api/class/PlayerActor#getName) (@rislaed)
+- Added [Player.getFov](/api/namespace/Player#getFov)/[getFovModifier](/api/namespace/Player#getFovModifier)/[getViewPerspective](/api/namespace/Player#getViewPerspective) with modifiers support (@rislaed)
+- Added [Dimensions.setStarBrightness](/api/namespace/Dimensions#setStarBrightness)/[resetStarBrightness](/api/namespace/Dimensions#resetStarBrightness)
+- Added [Entity](/api/namespace/Entity) and [Player](/api/namespace/Player) `setX`/`Y`/`Z`, `getVelocityX`/`Y`/`Z` and `setVelocityX`/`Y`/`Z`, fixed [Player.getZ](/api/namespace/Player#getZ) returning Y (@rislaed)
+- Added [BlockSource.isChunkLoadedAt](/api/class/BlockSource#isChunkLoadedAt)/[getChunkStateAt](/api/class/BlockSource#getChunkStateAt), [BlockState.getResolvedData](/api/class/BlockState#getResolvedData) and [enumerateBlockStates(id)](/api/class/BlockState#enumerateBlockStates) (@zheka2304)
+- Added [Config.optBoolean](/api/class/Config#optBoolean)/[optNumber](/api/class/Config#optNumber)/[optInteger](/api/class/Config#optInteger)/[optString](/api/class/Config#optString); [Config.get](/api/class/Config#get), [access](/api/class/Config#access) and [getNumber](/api/class/Config#getNumber) are deprecated (@zheka2304)
+- Added [Translation.refresh](/api/namespace/Translation#refresh) (@zheka2304)
+- Added *LocalPlayerLeft* callback (@zheka2304)
+- Added *EntityLoad* and *EntitySave* callbacks, that receive NBT tag (@reider745)
+- [SamplingProfiler](/api/namespace/SamplingProfiler) API with new built-in `/pstart`, `/pstartfull` and `/pend` commands (@zheka2304)
+- Added [Game.connectToServer](/api/namespace/Game#connectToServer), [Game.enterWorld](/api/namespace/Game#enterWorld) and [Game.leaveWorld](/api/namespace/Game#leaveWorld) (@zheka2304)
+- Mod loading stages are shown on the pack launch progress bar, and script compilation progress in toasts (@zheka2304)
+
+### Fixes {#3.2.0b129-fixes}
+
+- Dimensions:
+  - Fixed desync, transfers from other threads, limbo dimensions and duplicated mobs when moving to custom dimensions (@rislaed)
+  - Custom dimensions show the world loading screen, and pets no longer follow players there (@rislaed)
+- Multiplayer (@zheka2304):
+  - Fixed [SyncedNetworkData](/api/class/SyncedNetworkData) sending changes under an empty name
+  - [SyncedNetworkData](/api/class/SyncedNetworkData) stores the value returned by the verifier and sends accepted client changes to all clients
+  - [SyncedNetworkData](/api/class/SyncedNetworkData) now ignores client changes unless a verifier is set
+  - Players are added to the server and local entity lists
+- Player (@zheka2304):
+  - Fixed walk and fly speed abilities corrupting the local player, unknown ability names are ignored
+  - Fixed the [Game.setGameMode](/api/namespace/Game#setGameMode) crash
+  - Fixed [Player.getName](/api/namespace/Player#getName)/[getNameForEnt](/api/namespace/Player#getNameForEnt) throwing
+  - Fixed [Player.isPlayer](/api/namespace/Player#isPlayer), [setExhaustion](/api/namespace/Player#setExhaustion), [getPointed().block](/api/namespace/Player#getPointed), [resetCameraEntity](/api/namespace/Player#resetCameraEntity) and [addItemInventory](/api/namespace/Player#addItemInventory)
+  - [PlayerActor.setInventorySlot](/api/class/PlayerActor#setInventorySlot) accepts 4 arguments
+  - Negative inventory slots read as empty
+- Entities:
+  - Fixed attributes reading 0 and [hasEffect](/api/namespace/Entity#hasEffect) for level 0 effects (@zheka2304)
+  - Fixed [getTypeName](/api/namespace/Entity#getTypeName) format, [getTypeUniversal](/api/namespace/Entity#getTypeUniversal) and the [playAnimation](/api/namespace/Entity#playAnimation) entity check (@zheka2304)
+  - Custom entities spawn with the default model (@zheka2304)
+  - Entity changing dimension into a loaded area no longer fires *EntityRemoved*/*EntityAdded* and stays in [Entity.getAll()](/api/namespace/Entity#getAll) (@zheka2304)
+- Items (@zheka2304):
+  - Fixed item name lookups and items with missing textures
+  - Fixed errors in creative groups, [describeItem](/api/namespace/Item#describeItem) and item use invocation
+  - Fixed [ItemExtraData](/api/class/ItemExtraData) `null` handling, `instanceof` and [getValue](/api/class/ItemExtraData#getValue)/[asJson](/api/class/ItemExtraData#asJson)
+  - Armor and throwable items show their name instead of the icon name
+- Blocks, BlockSource and World:
+  - Fixed clip hit side in [World.clip](/api/namespace/World#clip), [BlockSource.clip](/api/class/BlockSource#clip) and [Player.getPointed](/api/namespace/Player#getPointed) (@zheka2304)
+  - Fixed [World.getSeed](/api/namespace/World#getSeed), [World.setBiome](/api/namespace/World#setBiome) and [BlockSource.setBiome](/api/class/BlockSource#setBiome) (@zheka2304)
+  - Fixed [BlockSource.breakBlock](/api/class/BlockSource#breakBlock) and [spawnEntity](/api/class/BlockSource#spawnEntity); [BlockSource.getPointer](/api/class/BlockSource#getPointer) is available again (@zheka2304)
+  - Fixed block drop functions and `onPlaced` registration (@zheka2304)
+  - Fixed custom block data in [BlockState](/api/class/BlockState) and [setCompoundTag](/api/class/BlockState#setCompoundTag) (@zheka2304)
+  - Fixed lodestone compass icon, gilded blackstone and gravel drops, and crimson and warped stem materials (@mineexplorer)
+- Block render (@zheka2304):
+  - [ICRender](/api/namespace/ICRender) now supports block data values bigger than 255
+  - Fixed a possible crash in block model rendering
+  - Fixed [ICRender](/api/namespace/ICRender) errors on incomplete models and groups
+  - [BlockRenderer.setStaticICRender](/api/namespace/BlockRenderer#setStaticICRender)/[enableCoordMapping](/api/namespace/BlockRenderer#enableCoordMapping) with `null` remove the renderer
+- ID Registry (@zheka2304):
+  - Fixed ids generated in *PostLoaded* not being saved
+  - Fixed [IDRegistry.ensureBlockId](/api/namespace/IDRegistry#ensureBlockId) for vanilla tiles
+- Callbacks (@zheka2304):
+  - Fixed callback priority order
+  - Callbacks added during dispatch no longer break it
+  - One failing callback no longer stops the rest
+  - Coordinates in *ItemUse*, *DestroyBlock*, *BuildBlock* and *BlockChanged* are plain objects again
+- Updatables (@zheka2304):
+  - Fixed a native updatable crash
+  - Java updatables in the main scopes that throw are destroyed while others keep ticking, as legacy updatables already were
+  - [addUpdatable](/api/namespace/Updatable#addUpdatable) accepts an `update` function from the prototype
+- UI (@zheka2304):
+  - Fixed container bindings and slot validation, fixed a slot `ClassCastException`
+- Other (@zheka2304):
+  - Liquid bucket dispensers act only on their own bucket and liquid
+  - Fixed sound playing and stopping crash
+  - [FileTools.readFileText](/api/namespace/FileTools#readFileText) is much faster on large files
+  - Fixed [Config.checkAndRestore](/api/class/Config#checkAndRestore) with `int` and `float` values
+  - [Logger.error](/api/namespace/Logger#error) called without an error object logs the message instead of losing it
+  - Fixed an infinite recursion in error handling (@zheka2304)
+  - [__modsdir__](/api#__modsdir__) points to the current modpack's mods directory (@zheka2304)
+
 ## 3.1.1b128 (@rislaed)
 
 Hotfix after previous update and a few useful improvements

@@ -4,6 +4,152 @@ toc_max_heading_level: 2
 
 # Список изменений
 
+## 3.2.0b129
+
+Крупное обновление: новый мультибиомный генератор измерений, переписанные сохранения и TileEntity, новые скриптовые и Java API, а также десятки небольших функций, улучшений и более сотни различных исправлений
+
+### Нововведения {#3.2.0b129-new-features}
+
+- Новый браузер и менеджер модов, переехавший на [icmods](https://inner-core.org) (@rislaed)
+- Новый мультибиомный генератор для [кастомных измерений](/api/class/Dimensions.CustomDimension), позволяющий размещать несколько биомов со своим рельефом в одном измерении (@rislaed)
+  - Новый тип послойного генератора ([LayeredBiomeGenerator](/api/class/Dimensions.LayeredBiomeGenerator)), активируемый при наличии поля `biomes` в описании: биомы распределяются по карте шумов и диапазонам значений, у каждого свои слои рельефа
+  - Плавные переходы между биомами: шумы биомов поддерживают смешивание, а высота рельефа сглаживается на границах биомов
+  - `preLayers` и `postLayers` применяют слои рельефа ко всему измерению до и после биомных слоёв; воздух теперь можно использовать в качестве базового материала рельефа
+  - Именованные и переиспользуемые шумы: на них можно ссылаться по имени в любом месте, где ожидается шум; поддерживается наследование
+  - Новые типы октав: `simplex` (3D), `perlin_gradient`, `ridged` и варианты Вороного (`worley`/`worley_f1`/`cellular`, `worley_f2`, `worley_f2_f1`/`worley_edge`, `worley_cell`)
+  - Сгенерированные значения можно запрашивать из кода
+- Скрипты модов теперь компилируются в байткод Java при загрузке и кэшируются для последующих запусков, что повышает производительность модов в игре (@zheka2304)
+  - Скрипты с идентичным исходным кодом используют общий кэш скомпилированного кода
+  - Крупные скрипты разбиваются на части для компиляции
+  - Время компиляции ограничено 90 секундами на запуск; после этого скрипты загружаются из кэша или выполняются в режиме интерпретации (Core Engine компилируется всегда)
+  - Исправления кэша, инициализации и генераторов; нумерация строк в скриптах теперь начинается с 1
+- Новый модуль [ActorComponentManager](/api/namespace/ActorComponentManager) для хранения данных модов напрямую в сохранениях сущностей на базе нового API сериализации (@reider745, @zheka2304)
+  - Данные хранятся для каждой сущности в именованных скоупах и сохраняются вместе с самой сущностью
+  - Поддерживаются сырые данные, неизменяемые значения и объекты компонентов на Java или в скриптах; API доступно как из Java, так и из скриптов
+- Большая часть API теперь покрыта автотестами на устройстве, написанными с помощью LLM; исправлены многие десятки найденных ими багов (см. раздел исправлений) (@zheka2304)
+  - Были изучены исходники реальных модов для выявления, тестирования и поддержки существующих паттернов использования, даже на грани некорректных
+
+### Возможности ICSTD {#3.2.0b129-icstd-features}
+
+- Новое API сериализации (@zheka2304)
+  - Сохранения мира, [Saver](/api/namespace/Saver), контейнеры, [ItemExtraData](/api/class/ItemExtraData) и апдейтаблы переписаны поверх него
+  - Новое скоуп-ориентированное Java API сериализации с полной поддержкой скриптов, которое теперь используется для всех сохранений, включая скрипты, легаси-данные и сеть
+  - Более надёжные сохранения: данные не теряются при ошибках сохранения/загрузки отдельных скоупов
+  - Ошибки сохранений выводят стактрейсы в виде дерева и группируются по тексту сообщения с указанием количества
+  - [Saver.registerObjectSaver](/api/namespace/Saver#registerObjectSaver) возвращает строковый идентификатор; совместимость со старым API сохранена
+  - Объекты с числовыми ключами загружаются обратно корректно
+- API GameObjectManager/scene — новый Java-ориентированный бэкенд для TileEntity с расширенными возможностями (@zheka2304)
+  - Скриптовые [TileEntity](/api/namespace/TileEntity) теперь работают поверх него с полной совместимостью и поддержкой всех старых и новых функций
+  - Старые сохранения TileEntity мигрируются автоматически
+  - Представлено новое API для Java TileEntity; оба вида TileEntity работают на одном бэкенде и совместимы между скриптами и Java
+  - API сцены спроектировано не только для TileEntity и станет основой для нового универсального API игровых объектов
+  - TileEntity на ванильных блоках получают собственные имена типов, а [destroyTileEntity](/api/namespace/TileEntity#destroyTileEntity) возвращает `false` для уже уничтоженного TileEntity
+- [ItemContainer](/api/class/ItemContainer) перенесён в icstd с привязками кодгена и синхронизацией сетевых данных; старый класс оставлен как заглушка для совместимости (@zheka2304)
+- Добавлен новый модуль icstd NetworkModule для Java-модов с поддержкой типизированных пакетов (@zheka2304)
+- Улучшения кодгена: ускоренный доступ к объектам API, поддержка `instanceof`, перегрузки с аргументами по умолчанию (@zheka2304)
+  - Изменение поведения: передача `null` или `undefined` в обязательный аргумент типа объекта или строки теперь выбрасывает исключение; улучшено приведение значений
+
+### Улучшения и доработки API {#3.2.0b129-api-improvements-and-refinements}
+
+- Улучшения API езды на сущностях (@rislaed)
+  - Добавлены [Entity.stopRiding](/api/namespace/Entity#stopRiding), [getRiderCount](/api/namespace/Entity#getRiderCount), [getRider(index)](/api/namespace/Entity#getRider) и [canRide](/api/namespace/Entity#canRide)
+  - Добавлены отменяемые события *EntityMount*/*EntityDismount* и их *Local*-варианты
+  - [Entity.rideAnimal](/api/namespace/Entity#rideAnimal) теперь действительно сажает сущность верхом
+- Изменения в логике установки блоков (@rislaed)
+  - Добавлен метод [Block.registerInplaceFunction](/api/namespace/Block#registerInplaceFunction)
+  - Функции установки вызываются только если позиция для блока не занята
+  - `coords.relative`, передаваемый в функции установки, теперь является фактической позицией установки
+  - Функция установки, которая ничего не возвращает, больше не расходует предмет, если блок не изменился
+- Корректная позиция появления при переходе между измерениями (@rislaed, @zheka2304)
+  - Сущности, перемещённые через [Dimensions.transfer](/api/namespace/Dimensions#transfer) (кроме переходов в Нижний мир и из него), помещаются на безопасную позицию рядом с точкой прибытия
+  - Позиция ищется тем же способом, что и для выходов из врат Края
+  - Позиция применяется до вызова *CustomDimensionTransfer*, поэтому координаты, заданные в коллбеке, имеют приоритет
+- Изменения рецептов (@zheka2304)
+  - Рецепты верстака с префиксом больше не добавляются в ванильный верстак
+  - В ингредиентах форменных рецептов можно не указывать значение `data`
+  - Бесформенные рецепты принимают плоский список `id, data`
+  - Результаты рецептов с `data: -1` соответствуют любому значению `data`
+  - [Recipes.addFurnace](/api/namespace/Recipes#addFurnace) при некорректных идентификаторах логирует ошибку и пропускает рецепт
+- Улучшения текстур фреймов UI (@rislaed)
+  - Параметр масштаба (`scale`) в описании фреймов, анимированные текстуры
+  - Исправлено извлечение областей фрейма для фреймов с нечётными размерами
+- Отладочные снапшоты модпака, упаковывающие текущую сборку и миры для багрепортов, на странице Debug Utils (@zheka2304)
+- Добавлены отменяемые события *LocalChatSent*, *LocalChatReceived*, *ServerChat* и *ServerCommand* (@rislaed)
+- Добавлены [Game.getUsername](/api/namespace/Game#getUsername) и [PlayerActor.getName](/api/class/PlayerActor#getName) (@rislaed)
+- Добавлены [Player.getFov](/api/namespace/Player#getFov)/[getFovModifier](/api/namespace/Player#getFovModifier)/[getViewPerspective](/api/namespace/Player#getViewPerspective) с поддержкой модификаторов (@rislaed)
+- Добавлены [Dimensions.setStarBrightness](/api/namespace/Dimensions#setStarBrightness)/[resetStarBrightness](/api/namespace/Dimensions#resetStarBrightness)
+- В [Entity](/api/namespace/Entity) и [Player](/api/namespace/Player) добавлены `setX`/`Y`/`Z`, `getVelocityX`/`Y`/`Z` и `setVelocityX`/`Y`/`Z`; исправлен [Player.getZ](/api/namespace/Player#getZ), возвращавший координату Y (@rislaed)
+- Добавлены [BlockSource.isChunkLoadedAt](/api/class/BlockSource#isChunkLoadedAt)/[getChunkStateAt](/api/class/BlockSource#getChunkStateAt), [BlockState.getResolvedData](/api/class/BlockState#getResolvedData) и [enumerateBlockStates(id)](/api/class/BlockState#enumerateBlockStates) (@zheka2304)
+- Добавлены [Config.optBoolean](/api/class/Config#optBoolean)/[optNumber](/api/class/Config#optNumber)/[optInteger](/api/class/Config#optInteger)/[optString](/api/class/Config#optString); [Config.get](/api/class/Config#get), [access](/api/class/Config#access) и [getNumber](/api/class/Config#getNumber) помечены устаревшими (@zheka2304)
+- Добавлен метод [Translation.refresh](/api/namespace/Translation#refresh) (@zheka2304)
+- Добавлен коллбек *LocalPlayerLeft* (@zheka2304)
+- Добавлены коллбеки *EntityLoad* и *EntitySave*, принимающие NBT-тег (@reider745)
+- API [SamplingProfiler](/api/namespace/SamplingProfiler) с новыми встроенными командами `/pstart`, `/pstartfull` и `/pend` (@zheka2304)
+- Добавлены [Game.connectToServer](/api/namespace/Game#connectToServer), [Game.enterWorld](/api/namespace/Game#enterWorld) и [Game.leaveWorld](/api/namespace/Game#leaveWorld) (@zheka2304)
+- Стадии загрузки модов отображаются на прогрессбаре запуска пака, а прогресс компиляции скриптов — во всплывающих уведомлениях (тостах) (@zheka2304)
+
+### Исправления {#3.2.0b129-fixes}
+
+- Измерения:
+  - Исправлены рассинхроны, телепортации из других потоков, зависшие измерения (limbo) и дублирование мобов при переходе в кастомные измерения (@rislaed)
+  - В кастомных измерениях отображается экран загрузки мира, а питомцы больше не телепортируются туда за игроком (@rislaed)
+- Мультиплеер (@zheka2304):
+  - Исправлена отправка изменений [SyncedNetworkData](/api/class/SyncedNetworkData) под пустым именем
+  - [SyncedNetworkData](/api/class/SyncedNetworkData) сохраняет значение, возвращённое верификатором, и рассылает принятые изменения от клиента всем клиентам
+  - [SyncedNetworkData](/api/class/SyncedNetworkData) теперь игнорирует изменения от клиента, если верификатор не установлен
+  - Игроки добавляются в серверный и локальный списки сущностей
+- Игрок (@zheka2304):
+  - Исправлена порча локального игрока способностями скорости ходьбы и полёта; неизвестные названия способностей игнорируются
+  - Исправлен краш [Game.setGameMode](/api/namespace/Game#setGameMode)
+  - Исправлены исключения в [Player.getName](/api/namespace/Player#getName)/[getNameForEnt](/api/namespace/Player#getNameForEnt)
+  - Исправлены [Player.isPlayer](/api/namespace/Player#isPlayer), [setExhaustion](/api/namespace/Player#setExhaustion), [getPointed().block](/api/namespace/Player#getPointed), [resetCameraEntity](/api/namespace/Player#resetCameraEntity) и [addItemInventory](/api/namespace/Player#addItemInventory)
+  - [PlayerActor.setInventorySlot](/api/class/PlayerActor#setInventorySlot) принимает 4 аргумента
+  - Слоты инвентаря с отрицательным индексом читаются как пустые
+- Сущности:
+  - Исправлено чтение атрибутов, возвращавших 0, и работа [hasEffect](/api/namespace/Entity#hasEffect) для эффектов уровня 0 (@zheka2304)
+  - Исправлены формат [getTypeName](/api/namespace/Entity#getTypeName), [getTypeUniversal](/api/namespace/Entity#getTypeUniversal) и проверка сущности в [playAnimation](/api/namespace/Entity#playAnimation) (@zheka2304)
+  - Кастомные сущности появляются с моделью по умолчанию (@zheka2304)
+  - Сущность, переходящая в другое измерение в уже загруженную область, больше не вызывает *EntityRemoved*/*EntityAdded* и остаётся в [Entity.getAll()](/api/namespace/Entity#getAll) (@zheka2304)
+- Предметы (@zheka2304):
+  - Исправлены поиск имён предметов и предметы с отсутствующими текстурами
+  - Исправлены ошибки в креативных группах, [describeItem](/api/namespace/Item#describeItem) и вызове использования предмета
+  - Исправлены обработка `null`, `instanceof` и [getValue](/api/class/ItemExtraData#getValue)/[asJson](/api/class/ItemExtraData#asJson) в [ItemExtraData](/api/class/ItemExtraData)
+  - Броня и метательные предметы отображают своё название вместо имени иконки
+- Блоки, BlockSource и World:
+  - Исправлена сторона попадания луча в [World.clip](/api/namespace/World#clip), [BlockSource.clip](/api/class/BlockSource#clip) и [Player.getPointed](/api/namespace/Player#getPointed) (@zheka2304)
+  - Исправлены [World.getSeed](/api/namespace/World#getSeed), [World.setBiome](/api/namespace/World#setBiome) и [BlockSource.setBiome](/api/class/BlockSource#setBiome) (@zheka2304)
+  - Исправлены [BlockSource.breakBlock](/api/class/BlockSource#breakBlock) и [spawnEntity](/api/class/BlockSource#spawnEntity); [BlockSource.getPointer](/api/class/BlockSource#getPointer) снова доступен (@zheka2304)
+  - Исправлены функции дропа блоков и регистрация `onPlaced` (@zheka2304)
+  - Исправлены кастомные данные блока в [BlockState](/api/class/BlockState) и [setCompoundTag](/api/class/BlockState#setCompoundTag) (@zheka2304)
+  - Исправлены иконка магнетитового компаса, дроп золочёного чернита и гравия, а также материалы багрового и искажённого стеблей (@mineexplorer)
+- Рендер блоков (@zheka2304):
+  - [ICRender](/api/namespace/ICRender) теперь поддерживает значения `data` блоков больше 255
+  - Исправлен возможный краш при рендеринге моделей блоков
+  - Исправлены ошибки [ICRender](/api/namespace/ICRender) на неполных моделях и группах
+  - Вызов [BlockRenderer.setStaticICRender](/api/namespace/BlockRenderer#setStaticICRender)/[enableCoordMapping](/api/namespace/BlockRenderer#enableCoordMapping) с `null` удаляет рендерер
+- Реестр ID (@zheka2304):
+  - Исправлена потеря сгенерированных в *PostLoaded* идентификаторов при сохранении
+  - Исправлен [IDRegistry.ensureBlockId](/api/namespace/IDRegistry#ensureBlockId) для ванильных блоков
+- Коллбеки (@zheka2304):
+  - Исправлен порядок приоритетов коллбеков
+  - Добавление коллбеков во время вызова события больше не ломает его обработку
+  - Ошибка в одном коллбеке больше не прерывает выполнение остальных
+  - Координаты в *ItemUse*, *DestroyBlock*, *BuildBlock* и *BlockChanged* снова передаются как обычные объекты
+- Апдейтаблы (@zheka2304):
+  - Исправлен краш нативных апдейтаблов
+  - Java-апдейтаблы в основных скоупах, выбросившие исключение, уничтожаются, а остальные продолжают тикать — как это уже работало со старыми апдейтаблами
+  - [addUpdatable](/api/namespace/Updatable#addUpdatable) принимает функцию `update` из прототипа
+- UI (@zheka2304):
+  - Исправлены биндинги контейнеров, валидация слотов и `ClassCastException` в слотах
+- Прочее (@zheka2304):
+  - Раздатчики с вёдрами жидкостей взаимодействуют только со своим ведром и жидкостью
+  - Исправлен краш при воспроизведении и остановке звуков
+  - [FileTools.readFileText](/api/namespace/FileTools#readFileText) работает значительно быстрее на больших файлах
+  - Исправлен [Config.checkAndRestore](/api/class/Config#checkAndRestore) со значениями `int` и `float`
+  - [Logger.error](/api/namespace/Logger#error), вызванный без объекта ошибки, логирует сообщение, а не теряет его
+  - Исправлена бесконечная рекурсия в обработке ошибок (@zheka2304)
+  - [__modsdir__](/api#__modsdir__) указывает на директорию модов текущего модпака (@zheka2304)
+
 ## 3.1.1b128 (@rislaed)
 
 Хотфикс прошлого обновления и несколько полезных улучшений
