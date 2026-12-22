@@ -1,0 +1,32 @@
+declare class BlockState {
+    public static registerBlockState(name: string, capacity: number): number;
+    public static getIdByName(name: string): number;
+    public static getNameById(id: number): string;
+    public static getAllStates(): string[];
+    public static getBlockStateCapacity(id: number): number;
+    public readonly id: number;
+    public readonly data: number;
+    public constructor(id: number, data: number);
+    public constructor(id: number, scriptable: Scriptable);
+    public static parse(o: any, nullable: boolean): BlockState;
+    public getId(): number;
+    public getData(): number;
+    public getRuntimeId(): number;
+    public getResolvedData(): number;
+    public isValidState(): boolean;
+    public getState(state: number): number;
+    public hasState(state: number): boolean;
+    public addState(state: number, value: number): BlockState;
+    public addStatesMap(states: java.util.Map<any, any>): BlockState;
+    public addStates(states: Scriptable): BlockState;
+    public getStates(): java.util.Map<any, any>;
+    public getNamedStates(): java.util.Map<any, any>;
+    public getStatesScriptable(): ScriptableObject;
+    public getNamedStatesScriptable(): ScriptableObject;
+    public equals(object: any): boolean;
+    public static enumerateBlockStates(id: number): BlockStateEnumerator;
+    public static runtimeIdByStates(id: number, statesAndValues: number[]): number;
+    public static getIdFromRuntimeId(runtimeId: number): number;
+    public static getDataFromRuntimeId(runtimeId: number): number;
+    public static getRuntimeIdFromIdData(id: number, data: number): number;
+}

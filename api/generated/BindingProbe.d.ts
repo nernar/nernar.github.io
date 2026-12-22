@@ -1,0 +1,31 @@
+declare class BindingProbe {
+    public intField: number;
+    public constructor(value: number);
+    public takeIntOnInstance(value: number): string;
+    public static takeInt(value: number): string;
+    public static takeLong(value: number): string;
+    public static takeFloat(value: number): string;
+    public static takeDouble(value: number): string;
+    public static takeBoolean(value: boolean): string;
+    public static takeString(value: string): string;
+    public static takeNullableString(value: Nullable<string>): string;
+    public static takeObject(value: any): string;
+    public static takeScriptable(value: Scriptable): string;
+    public static takeRunnable(value: () => void): string;
+    public static takeTwoInts(first: number, second: number): string;
+    public static overload(value: number | string): string;
+    public static arity(value: number): string;
+    public static arity(first: number, second: number): string;
+    public static returnInt(): number;
+    public static returnLong(): number;
+    public static returnFloat(): number;
+    public static returnDouble(): number;
+    public static returnBoolean(): boolean;
+    public static returnString(): string;
+    public static returnObjectLong(): any;
+    public static returnObjectList(): any;
+    public static returnIntArray(): number[];
+    public static returnJavaObject(): BindingProbeObject;
+    public static returnProbe(): BindingProbe;
+    public static returnNull(): string;
+}

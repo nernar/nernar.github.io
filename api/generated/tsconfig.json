@@ -1,0 +1,18 @@
+{
+	"compileOnSave": false,
+	"compilerOptions": {
+		"lib": ["ES2015"]
+	},
+	"files": [
+		"../declarations/android.d.ts",
+		"../core-engine/types.d.ts"
+	],
+	"include": [
+		"**/*.d.ts"
+	],
+	"exclude": [
+		"dom",
+		"webpack",
+		"**/node_modules/**/*"
+	]
+}

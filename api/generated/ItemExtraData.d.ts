@@ -1,0 +1,35 @@
+declare class ItemExtraData {
+    public constructor(extra?: Nullable<ItemExtraData | number>);
+    public copy(): ItemExtraData;
+    public isEmpty(): boolean;
+    public isEnchanted(): boolean;
+    public addEnchant(type: number, level: number): void;
+    public getEnchantLevel(type: number): number;
+    public removeEnchant(type: number): void;
+    public removeAllEnchants(): void;
+    public getEnchantCount(): number;
+    public getEnchantName(id: number, lvl?: number): string;
+    public getEnchants(): ScriptableObject;
+    public getAllEnchantNames(): string;
+    public getCustomName(): string;
+    public setCustomName(name: Nullable<string>): void;
+    public getCompoundTag(): NativeCompoundTag;
+    public setCompoundTag(tag: NativeCompoundTag): void;
+    public getAllCustomData(): string;
+    public setAllCustomData(extra: Nullable<string>): void;
+    public removeCustomData(): void;
+    public getString(name: Nullable<string>, fallback?: Nullable<string>): string;
+    public putString(name: Nullable<string>, value: Nullable<string>): ItemExtraData;
+    public getInt(name: Nullable<string>, fallback?: number): number;
+    public putInt(name: Nullable<string>, value: number): ItemExtraData;
+    public getLong(name: Nullable<string>, fallback?: number): number;
+    public putLong(name: Nullable<string>, value: number): ItemExtraData;
+    public getFloat(name: Nullable<string>, fallback?: number): number;
+    public putFloat(name: Nullable<string>, value: number): ItemExtraData;
+    public getBoolean(name: Nullable<string>, fallback?: boolean): boolean;
+    public putBoolean(name: Nullable<string>, value: boolean): ItemExtraData;
+    public getSerializable(name: Nullable<string>): any;
+    public putSerializable(name: Nullable<string>, obj: any): ItemExtraData;
+    public getValue(): number;
+    public asJson(): JSONObject;
+}
