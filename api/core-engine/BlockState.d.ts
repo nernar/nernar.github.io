@@ -2,6 +2,16 @@ declare namespace BlockState {
     interface KeyStateScriptable {
         [key: number]: number
     }
+    /**
+     * @since 3.2.0b129
+     */
+    interface Enumerator {
+        getDataRangeEnd(): number;
+        getTotalDataBits(): number;
+        getTotalVariants(): number;
+        getStateForData(data: number): BlockState;
+        forEachForScript(fn: (...args: any[]) => any): void;
+    }
 }
 
 /**
@@ -63,18 +73,49 @@ declare class BlockState implements Tile {
     static registerBlockState(key: string, capacity: number): number;
 
     /**
+     * @since 3.2.0b129
+     */
+    static parse(o: any, nullable: boolean): BlockState;
+
+    /**
      * @returns Numeric state identifier that can be used for most
      * block operations. Works for both new and vanilla states.
      * @since 2.4.0b122-4
      */
     static getIdByName(key: string): EBlockStates | number;
-
     /**
      * @returns Named state identifier, stable for saving in tiles and
      * other objects in mods. Works for both new and vanilla states.
      * @since 2.4.0b122-4
      */
     static getNameById(state: number): string;
+    /**
+     * @returns Maximum capacity of state, state takes
+     * values from 0 to capacity (exclusive).
+     * @since 2.4.0b122-4
+     */
+    static getBlockStateCapacity(state: EBlockStates | number): number;
+
+    /**
+     * @since 3.2.0b129
+     */
+    static enumerateBlockStates(id: number): BlockState.Enumerator;
+    /**
+     * @since 3.2.0b129
+     */
+    static runtimeIdByStates(id: number, statesAndValues: number[]): number;
+    /**
+     * @since 3.2.0b129
+     */
+    static getIdFromRuntimeId(runtimeId: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    static getDataFromRuntimeId(runtimeId: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    static getRuntimeIdFromIdData(id: number, data: number): number;
 
     /**
      * @returns List of all state keys, including vanilla ones
@@ -84,28 +125,19 @@ declare class BlockState implements Tile {
     static getAllStates(): string[];
 
     /**
-     * @returns Maximum capacity of state, state takes
-     * values from 0 to capacity (exclusive).
-     * @since 2.4.0b122-4
+     * Numeric ID of the block.
      */
-    static getBlockStateCapacity(state: EBlockStates | number): number;
-
+    readonly id: number;
     /**
      * Data of the block.
      */
     readonly data: number;
 
     /**
-     * Numeric ID of the block.
-     */
-    readonly id: number;
-
-    /**
      * Constructs new BlockState object
      * from given ID and data.
      */
     constructor(id: number, data: number);
-
     /**
      * Constructs new BlockState object
      * from given ID and states object.
@@ -116,17 +148,18 @@ declare class BlockState implements Tile {
      * @returns ID of the block.
      */
     getId(): number;
-
     /**
      * @returns Data of the block.
      */
     getData(): number;
-
     /**
      * @returns ID of the blockstate in runtime.
      */
     getRuntimeId(): number;
-
+    /**
+     * @since 3.2.0b129
+     */
+    getResolvedData(): number;
     /**
      * @returns Whether the state is valid.
      */
@@ -137,19 +170,16 @@ declare class BlockState implements Tile {
      * if it's present in the following object.
      */
     getState(state: number): number;
-
     /**
      * @returns Whether the state by given number
      * is present in the following object.
      */
     hasState(state: number): boolean;
-
     /**
      * Adds state to the following object.
      * @returns BlockState object itself.
      */
     addState(state: number, value: number): BlockState;
-
     /**
      * Adds states to the following object
      * from given map instance.
@@ -157,7 +187,6 @@ declare class BlockState implements Tile {
      * @since 2.2.1b102
      */
     addStatesMap(states: java.util.Map<unknown, number>): BlockState;
-
     /**
      * Adds states to the following object
      * from given JS object instance.
@@ -165,25 +194,21 @@ declare class BlockState implements Tile {
      * @since 2.2.1b102
      */
     addStates(states: object): BlockState;
-
     /**
      * @returns All states from following object
      * in {@link java.util.Map} instance.
      */
     getStates(): java.util.Map<number, number>;
-
     /**
      * @returns All named states from following object
      * in {@link java.util.Map} instance.
      */
     getNamedStates(): java.util.Map<string, number>;
-
     /**
      * @returns All states from following object
      * in JS object instance.
      */
     getStatesScriptable(): BlockState.KeyStateScriptable;
-
     /**
      * @returns All named states from following object
      * in JS object instance.
@@ -195,5 +220,4 @@ declare class BlockState implements Tile {
      * according to different parameters.
      */
     equals(object: any): boolean;
-
 }

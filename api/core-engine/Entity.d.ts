@@ -340,10 +340,50 @@ declare namespace Entity {
 
     /**
      * Makes rider ride entity.
-     * @param entityUid ridden entity
+     * @param mountUid ridden entity
      * @param riderUid rider entity
+     * @since 3.2.0b129 (broken starting from 3.0.0b124)
      */
-    function rideAnimal(entityUid: number, riderUid: number): void;
+    function rideAnimal(mountUid: number, riderUid: number): void;
+
+    /**
+     * @returns Entity that is ridden by specified entity.
+     */
+    function getRiding(riderUid: number): number;
+
+    /**
+     * @returns Entity that is riding the specified entity.
+     */
+    function getRider(mountUid: number): number;
+
+    /**
+     * @param seat index, first and default is `0`
+     * @returns Entity that is riding the specified entity.
+     * @since 3.2.0b129
+     */
+    function getRider(mountUid: number, seat: number): number;
+
+    /**
+     * @returns Counts riders of the specified entity.
+     * @since 3.2.0b129
+     */
+    function getRiderCount(mountUid: number): number;
+
+    /**
+     * @param mountUid ridden entity
+     * @param riderUid rider entity
+     * @returns Can specified rider seat on mount, seat could be occupied.
+     * @since 3.2.0b129
+     */
+    function canRide(mountUid: number, riderUid: number): boolean;
+
+    /**
+     * Stands up specified entity from its mount.
+     * @param exitFromRider default `true`, teleports entity above rider,
+     * otherwise it will dropped right in-place where riding stopped
+     * @since 3.2.0b129
+     */
+    function stopRiding(riderUid: number, exitFromRider?: boolean): void;
 
     /**
      * @returns Entity name tag or player name.
@@ -395,16 +435,6 @@ declare namespace Entity {
      * @param sneak if `true`, entity becomes sneaking, else not
      */
     function setSneaking(entityUid: number, sneak: boolean): void;
-
-    /**
-     * @returns Entity that is riding the specified entity.
-     */
-    function getRider(entityUid: number): number;
-
-    /**
-     * @returns Entity that is ridden by specified entity.
-     */
-    function getRiding(entityUid: number): number;
 
     /**
      * Puts entity on fire.
@@ -485,11 +515,35 @@ declare namespace Entity {
      * No checks are performed.
      */
     function setPosition(entityUid: number, x: number, y: number, z: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setX(entityUid: number, x: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setY(entityUid: number, y: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setZ(entityUid: number, z: number): void;
 
     /**
      * @returns Entity position.
      */
     function getPosition(entityUid: number): Vector;
+    /**
+     * @since 3.2.0b129
+     */
+    function getX(entityUid: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getY(entityUid: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getZ(entityUid: number): number;
 
     /**
      * Updates current entity position by specified coordinates.
@@ -500,12 +554,36 @@ declare namespace Entity {
      * Set current entity's velocity using velocity vector.
      */
     function setVelocity(entityUid: number, x: number, y: number, z: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setVelocityX(entityUid: number, x: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setVelocityY(entityUid: number, y: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setVelocityZ(entityUid: number, z: number): void;
 
     /**
      * Get current entity's velocity using velocity vector.
      * @returns Containing current entity's velocity.
      */
     function getVelocity(entityUid: number): Vector;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityX(entityUid: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityY(entityUid: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityZ(entityUid: number): number;
 
     /**
      * Updates current entity's velocity by specified value.
@@ -827,26 +905,71 @@ declare namespace Entity {
      * specified parameters. All the setters return current {@link Entity.PathNavigation} 
      * instance to be able to produce chained calls.
      * @since 2.0.3b33 (broken in 3.0.0b124, 3.1.0b125)
+     * @remarks
+     * Starting with 3.2.0b129 chained calls is not supported.
      */
     interface PathNavigation {
+        /**
+         * @internal
+         */
+        /* static*/ cleanupAll(): void;
+
         /**
          * Builds path to the specified coordinates.
          * @param speed entity movement speed
          */
-        moveToCoords(x: number, y: number, z: number, speed: number): PathNavigation;
-
+        moveToCoords(x: number, y: number, z: number, speed: number): void;
         /**
          * Builds path to the specified entity. Note that current coordinates of
          * entity are used, and are not updated.
          * @param speed entity movement speed
          */
-        moveToEntity(entity: number, speed: number): PathNavigation;
+        moveToEntity(entity: number, speed: number): void;
 
+        getMaxNavigationDistance(): number;
+        setMaxNavigationDistance(distance: number): void;
+        getEndPathRadiusSqr(): number;
+        setEndPathRadius(radius: number): void;
         /**
-         * Sets function to be notified when path navigation is finished or aborted.
-         * @param callback function to be called when navigation is finished or aborted
+         * @since 2.2.1b93
          */
-        setResultFunction(callback: PathNavigationResultFunction): PathNavigation;
+        getHasEndPathRadius(): boolean;
+        /**
+         * @since 2.2.1b93
+         */
+        setHasEndPathRadius(has: boolean): void;
+
+        isDone(): boolean;
+        stop(): void;
+        setType(type: number): void;
+        /**
+         * @returns Entity's speed value.
+         */
+        getSpeed(): number;
+        /**
+         * Sets entity's speed value.
+         */
+        setSpeed(speed: number): void;
+        /**
+         * @since 2.2.1b93
+         */
+        isStuck(ticks: number): boolean;
+        /**
+         * @since 2.2.1b93
+         */
+        getTerminationThreshold(): number;
+        /**
+         * @since 2.2.1b93
+         */
+        setTerminationThreshold(threshold: number): void;
+        /**
+         * @since 2.2.1b93
+         */
+        getTickTimeout(): number;
+        /**
+         * @since 2.2.1b93
+         */
+        setTickTimeout(ticks: number): void;
 
         /**
          * @returns Whether the entity can pass doors.
@@ -855,11 +978,7 @@ declare namespace Entity {
         /**
          * Sets entity's door passing ability.
          */
-        setCanPassDoors(can: boolean): PathNavigation;
-
-        isRiverFollowing(): boolean;
-        setIsRiverFollowing(follow: boolean): PathNavigation;
-
+        setCanPassDoors(can: boolean): void;
         /**
          * @returns Whether the entity can open doors.
          */
@@ -867,8 +986,11 @@ declare namespace Entity {
         /**
          * Sets entity's door opening ability.
          */
-        setCanOpenDoors(can: boolean): PathNavigation;
-
+        setCanOpenDoors(can: boolean): void;
+        isRiverFollowing(): boolean;
+        setIsRiverFollowing(follow: boolean): void;
+        isAmphibious(): boolean;
+        setIsAmphibious(amphibious: boolean): void;
         /**
          * @since 2.2.1b93
          */
@@ -876,8 +998,7 @@ declare namespace Entity {
         /**
          * Sets entity's sun avoiding.
          */
-        setAvoidSun(avoid: boolean): PathNavigation;
-
+        setAvoidSun(avoid: boolean): void;
         /**
          * @returns Whether the entity avoids water.
          */
@@ -885,48 +1006,25 @@ declare namespace Entity {
         /**
          * Sets entity's water avoiding.
          */
-        setAvoidWater(avoid: boolean): PathNavigation;
-
-        setEndPathRadius(radius: number): PathNavigation;
-
+        setAvoidWater(avoid: boolean): void;
         getCanSink(): boolean;
-        setCanSink(can: boolean): PathNavigation;
-
+        setCanSink(can: boolean): void;
         getAvoidDamageBlocks(): boolean;
-        setAvoidDamageBlocks(avoid: boolean): PathNavigation;
-
+        setAvoidDamageBlocks(avoid: boolean): void;
         getCanFloat(): boolean;
-        setCanFloat(can: boolean): PathNavigation;
-
-        isAmphibious(): boolean;
-        setIsAmphibious(amphibious: boolean): PathNavigation;
-
+        setCanFloat(can: boolean): void;
         getAvoidPortals(): boolean;
-        setAvoidPortals(avoid: boolean): PathNavigation;
-
+        setAvoidPortals(avoid: boolean): void;
         getCanBreach(): boolean;
-        setCanBreach(can: boolean): PathNavigation;
-
+        setCanBreach(can: boolean): void;
         /**
          * @returns Whether entity can jump.
          */
         getCanJump(): boolean;
-
         /**
          * Enables or disables entity's jumping ability.
          */
-        setCanJump(can: boolean): PathNavigation;
-
-        /**
-         * @returns Entity's speed value.
-         */
-        getSpeed(): number;
-
-        /**
-         * Sets entity's speed value.
-         */
-        setSpeed(speed: number): PathNavigation;
-
+        setCanJump(can: boolean): void;
         /**
          * @since 2.2.1b93
          */
@@ -934,8 +1032,7 @@ declare namespace Entity {
         /**
          * @since 2.2.1b93
          */
-        setCanPathOverLava(can: boolean): PathNavigation;
-
+        setCanPathOverLava(can: boolean): void;
         /**
          * @since 2.2.1b93
          */
@@ -943,8 +1040,7 @@ declare namespace Entity {
         /**
          * @since 2.2.1b93
          */
-        setCanWalkInLava(can: boolean): PathNavigation;
-
+        setCanWalkInLava(can: boolean): void;
         /**
          * @since 2.2.1b93
          */
@@ -952,39 +1048,13 @@ declare namespace Entity {
         /**
          * @since 2.2.1b93
          */
-        setCanOpenIronDoors(can: boolean): PathNavigation;
+        setCanOpenIronDoors(can: boolean): void;
 
         /**
-         * @since 2.2.1b93
+         * Sets function to be notified when path navigation is finished or aborted.
+         * @param callback function to be called when navigation is finished or aborted
          */
-        getHasEndPathRadius(): boolean;
-        /**
-         * @since 2.2.1b93
-         */
-        setHasEndPathRadius(has: boolean): PathNavigation;
-
-        /**
-         * @since 2.2.1b93
-         */
-        getTerminationThreshold(): number;
-        /**
-         * @since 2.2.1b93
-         */
-        getTerminationThreshold(threshold: number): PathNavigation;
-
-        /**
-         * @since 2.2.1b93
-         */
-        getTickTimeout(): number;
-        /**
-         * @since 2.2.1b93
-         */
-        setTickTimeout(ticks: number): PathNavigation;
-
-        /**
-         * @since 2.2.1b93
-         */
-        isStuck(ticks: number): boolean;
+        setResultFunction(callback: PathNavigationResultFunction): PathNavigation;
     }
 
     /**

@@ -577,37 +577,10 @@ declare namespace Dimensions {
         number
 
     /**
-     * Function to enable or disable stars by nights.
-     * @param dimensionId numeric id of the dimension
-     * @param enabled 
-     */
-    function setShouldRenderStars(dimensionId: number, enabled: boolean): void;
-    
-    /**
-     * Function to enable or disable sun by days.
-     * @param dimensionId numeric id of the dimension
-     * @param enabled 
-     */
-    function setShouldRenderSun(dimensionId: number, enabled: boolean): void;
-
-    /**
-     * Function to enable or disable moon by nights.
-     * @param dimensionId numeric id of the dimension
-     * @param enabled 
-     */
-    function setShouldRenderMoon(dimensionId: number, enabled: boolean): void;
-
-    /**
-     * Function to enable or disable clouds.
-     * @param dimensionId numeric id of the dimension
-     * @param enabled 
-     */
-    function setShouldRenderClouds(dimensionId: number, enabled: boolean): void;
-
-    /**
      * Function to set, can liquid evaporate or not.
      * @param dimensionId numeric id of the dimension
      * @param evaporates if true water will evaporate just like nether
+     * @since 3.1.0b126
      */
     function setEvaporatesLiquids(dimensionId: number, evaporates: boolean): void;
 
@@ -615,6 +588,7 @@ declare namespace Dimensions {
      * Function to set, has world tick of weather seasons or not. 
      * @param dimensionId numeric id of the dimension
      * @param seasons if true weather will work
+     * @since 3.1.0b126
      */
     function setWeatherSeasons(dimensionId: number, seasons: boolean): void;
 
@@ -624,7 +598,7 @@ declare namespace Dimensions {
      * @param dimensionId numeric id of the dimension
      * @param hasSkyLight if true, the sky produces light in the dimension
      */
-    function setHasSkyLight(dimensionId: number, hasSkyLight: boolean): void;
+    function setHasSkylight(dimensionId: number, hasSkyLight: boolean): void;
 
     /**
      * Returns number between 0 and 7 (inclusive), which represents chance to spawn
@@ -641,4 +615,45 @@ declare namespace Dimensions {
      * @since 3.1.0b126
      */
     function getMoonBrightness(dimensionId: number): number;
+
+    /**
+     * Function to enable or disable stars by nights.
+     * @param dimensionId numeric id of the dimension
+     * @since 3.1.0b126
+     */
+    function setShouldRenderStars(dimensionId: number, enabled: boolean): void;
+    
+    /**
+     * Function to enable or disable sun by days.
+     * @param dimensionId numeric id of the dimension
+     * @since 3.1.0b126
+     */
+    function setShouldRenderSun(dimensionId: number, enabled: boolean): void;
+
+    /**
+     * Function to enable or disable moon by nights.
+     * @param dimensionId numeric id of the dimension
+     * @since 3.1.0b126
+     */
+    function setShouldRenderMoon(dimensionId: number, enabled: boolean): void;
+
+    /**
+     * Function to enable or disable clouds.
+     * @param dimensionId numeric id of the dimension
+     * @since 3.1.0b126
+     */
+    function setShouldRenderClouds(dimensionId: number, enabled: boolean): void;
+
+    /**
+     * Sets star brightness.
+     * @param interval number between 0 and 1
+     * @since 3.2.0b129
+     */
+    function setStarBrightness(dimensionId: number, interval: number): void;
+
+    /**
+     * Resets star brightness.
+     * @since 3.2.0b129
+     */
+    function resetStarBrightness(dimensionId: number): void;
 }

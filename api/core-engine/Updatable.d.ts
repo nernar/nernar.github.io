@@ -111,6 +111,8 @@ interface Updatable extends IUpdatableCommon {
  */
 declare const UpdatableAPI: typeof Updatable;
 
+declare type UpdatableOrFunction = IUpdatable | { (): void };
+
 /**
  * Experimental module used to create and manage scoped updatables.
  * Updatables provide the proper way to manage objects that update their
@@ -119,41 +121,42 @@ declare const UpdatableAPI: typeof Updatable;
  * @since 3.1.1b127
  */
 declare namespace UpdatableScheduler {
+    function isRawHandleAlive(handle: number): boolean;
+    /**
+     * @param tickUntil default `-1`
+     */
+    function scheduleByRawHandle(handle: number, tickAt: number, tickUntil?: number): void;
+    /**
+     * @param tickUntil default `-1`
+     */
+    function setRecurringScheduleByRawHandle(handle: number, tickAt: number, tickUntil?: number): void;
+    function clearScheduleByRawHandle(handle: number): void;
+
     function createNewScope(name: string): UpdatableSchedulerScope;
     function getMainServerScope(): UpdatableSchedulerScope;
     function getMainClientScope(): UpdatableSchedulerScope;
     /**
      * Creates updatable of given object on server, which will update every tick.
      */
-    function createOnServer(updatable: IUpdatable): UpdatableHandle;
+    function createOnServer(updatableOrFunction: UpdatableOrFunction): UpdatableHandle;
     /**
      * Provides a way to directly create server ticking function without linking to
      * any object. See {@link Callback} if you want to call method every tick instead.
      */
-    function createOnServer(func: () => void, thisObj?: Scriptable): UpdatableHandle;
+    function createOnServer(thisObj: Scriptable, func: () => void): UpdatableHandle;
     /**
      * Creates updatable of given object on client, which will update every local tick.
      */
-    function createOnClient(updatable: IUpdatable): UpdatableHandle;
+    function createOnClient(updatableOrFunction: UpdatableOrFunction): UpdatableHandle;
     /**
      * Provides a way to directly create server ticking function without linking to
      * any object. See {@link Callback} if you want to call method every tick instead.
      */
-    function createOnClient(func: () => void, thisObj?: Scriptable): UpdatableHandle;
+    function createOnClient(thisObj: Scriptable, func: () => void): UpdatableHandle;
+
     function destroyRawHandle(handle: number): boolean;
-    function getByRawHandle(): IUpdatable;
-    function getScopeByRawHandle(): UpdatableSchedulerScope;
-    /**
-     * @param tickAt 
-     * @param tickUntil default `-1`
-     */
-    function setRecurringScheduleByRawHandle(handle: number, tickAt: number, tickUntil: number): void;
-    /**
-     * @param tickAt 
-     * @param tickUntil default `-1`
-     */
-    function scheduleByRawHandle(handle: number, tickAt: number, tickUntil: number): void;
-    function isHandleAlive(handle: number): boolean;
+    function getByRawHandle(handle: number): IUpdatable;
+    function getScopeByRawHandle(handle: number): UpdatableSchedulerScope;
 }
 
 /**
@@ -167,33 +170,35 @@ declare class UpdatableSchedulerScope {
      * Set to `0` when scope is created, increases every tick by `1` with {@link executeTickForScope}.
      */
     public getCurrentTick(): number;
-    public createRawHandle(func: () => void, object?: Scriptable): number;
+
+    public createRawHandle(obj: Scriptable, func: () => void, ): number;
     /**
      * Provides a way to directly create scoped ticking function without linking to
      * any object, which will update when {@link executeTickForScope} is called by developer (excluding
      * {@link UpdatableScheduler.getMainServerScope} and {@link UpdatableScheduler.getMainClientScope}
      * scopes where updates called automatically).
      */
-    public create(func: () => void, thisObj?: Scriptable): UpdatableHandle;
+    public create(thisObj: Scriptable, func: () => void): UpdatableHandle;
     /**
      * Creates updatable of given object in scope, which will update when
      * {@link executeTickForScope} is called by developer (excluding
      * {@link UpdatableScheduler.getMainServerScope} and {@link UpdatableScheduler.getMainClientScope}
      * scopes where updates called automatically).
      */
-    public create(updatable: IUpdatable): UpdatableHandle;
-    public clearAll(): void;
+    public create(updatableOrFunction: UpdatableOrFunction): UpdatableHandle;
+
     /**
      * @param timeLimitUs default `-1`
      */
-    public executeTickForScope(tickNo: number, timeLimitUs?: number): void;
+    public executeTickForScope(tickNo: number, timeLimitUs: number): void;
+    public executeTickForScope(tickNo: number, timeLimitUs: number, destroyOnError: boolean): java.util.List<any>;
+    public clearAll(): void;
 }
 
 /**
  * @since 3.1.1b127
  */
 declare class UpdatableHandle {
-    public constructor(handle: number);
     /**
      * Unique updatable handle identifier, cannot be reused between sessions.
      */
@@ -212,11 +217,12 @@ declare class UpdatableHandle {
      * randomly from minimum to maximum, if not set, always uses minimum, default `-1`
      */
     public setRecurringSchedule(tickIn: number, tickUntil?: number): this;
+    public clearSchedule(): this;
     /**
      * Returns object that is being hold by this handle, can be both, script object in
      * which updatable is located (or `thisObj`) and java interface with single method.
      */
-    public getObject(): IUpdatable;
+    public getObject(): UpdatableOrFunction;
     public getScope(): UpdatableSchedulerScope;
     public destroy(): boolean;
 }

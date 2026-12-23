@@ -191,21 +191,67 @@ declare namespace Player {
     function setSelectedSlotId(slot: number): void;
 
     /**
+     * @since 3.2.0b129
+     * @returns `true` if player move input vector is NOT zero
+     */
+    function wantsMove(): boolean;
+    /**
+     * Returns data about moving player by look angle. One example:
+     * if player go forward - x is + 1, if go back - x is - 1,
+     * if staying - x is 0. Working even if player riding on any mob.
+     * @since 3.1.1b127 (since 3.2.0b129 returns GenericPos3)
+     */
+    function getMoveInputVector(): Vector | GenericPos3;
+    /**
+     * @since 3.2.0b129
+     */
+    function getMoveInputVectorX(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getMoveInputVectorY(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getMoveInputVectorZ(): number;
+
+    /**
      * @returns Current player's position.
      */
     function getPosition(): Vector;
-
     /**
-     * Returns data about moving player by look angle. One example: if player go forward - x is + 1, if go back - x is - 1, if staying - x is 0. Working even if player riding on any mob.
-     * @since 3.1.1b127
+     * @since 3.2.0b129
      */
-    function getMoveInputVector(): Vector
+    function getX(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getY(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getZ(): number;
 
     /**
      * Sets specified coordinates as player's position.
      * @deprecated Client-side only, use {@link Entity.setPosition} instead.
      */
     function setPosition(x: number, y: number, z: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setX} instead.
+     */
+    function setX(x: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setY} instead.
+     */
+    function setY(y: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setZ} instead.
+     */
+    function setZ(z: number): void;
 
     /**
      * Changes current player position by specified vector.
@@ -218,6 +264,18 @@ declare namespace Player {
      * @returns Currently {@link Vector} containing player's velocity.
      */
     function getVelocity(): Vector;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityX(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityY(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityZ(): number;
 
     /**
      * Set player's velocity using velocity vector.
@@ -227,6 +285,21 @@ declare namespace Player {
      * @deprecated Client-side only, use {@link Entity.setVelocity} instead.
      */
     function setVelocity(x: number, y: number, z: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setVelocityX} instead.
+     */
+    function setVelocityX(x: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setVelocityY} instead.
+     */
+    function setVelocityY(y: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setVelocityZ} instead.
+     */
+    function setVelocityZ(z: number): void;
 
     /**
      * Updates current entity's velocity by specified values.
@@ -578,15 +651,40 @@ declare namespace Player {
      * default zoom is `70`, values smaller means more closer look,
      * values higher means more further look, when is more than 180
      * view becomes flipped, which is kinda nice feature
+     * @since 3.2.0b129 (broken starts with 3.0.0b124)
      */
     function setFov(fov: number): void;
-
+    /**
+     * Overrides view zoom, to reset value call {@link Player.resetFov} to
+     * prevent override (you should do it when leaving a world or a little later).
+     * @param fov view zoom, can be any value in range [0, 360),
+     * default zoom is `70`, values smaller means more closer look,
+     * values higher means more further look, when is more than 180
+     * view becomes flipped, which is kinda nice feature
+     * @param applyModifiers apply effect/beacon modifiers or not, `false` by default
+     * @since 3.2.0b129
+     */
+    function setFov(fov: number, applyModifiers: boolean): void;
+    /**
+     * Returns FOV with or without modifiers, which can also be received via {@link Player.getFovModifier}.
+     * @param applyModifiers apply effect/beacon modifiers or not, `false` by default
+     * @since 3.2.0b129
+     */
+    function getFov(applyModifiers?: boolean): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getFovModifier(): number;
     /**
      * Resets view zoom to the initial value, should always be called
      * after overriding it.
      */
     function resetFov(): void;
 
+    /**
+     * @since 3.2.0b129
+     */
+    function getViewPerspective(): number;
     /**
      * Overrides view zoom, always call {@link Player.resetViewPerspective} to
      * prevent override (you should do it when leaving a world or a little later).
@@ -595,7 +693,6 @@ declare namespace Player {
      * @since 3.1.1b127
      */
     function setViewPerspective(perspective: number): void;
-
     /**
      * Resets view perspective to the initial value, should always be called
      * after overriding it.

@@ -229,4 +229,26 @@ declare namespace Game {
      * @since 3.1.0b125
      */
     function getWorldsCount(): number;
+
+    /**
+     * Returns client player username from settings.
+     * @since 3.2.0b129
+     */
+    function getUsername(): string;
+    /**
+     * @since 3.2.0b129
+     */
+    function enterWorld(worldPath: string): boolean;
+    /**
+     * @since 3.2.0b129
+     */
+    function connectToServer(address: string, port: number, name?: Nullable<string>): boolean;
+    /**
+     * @since 3.2.0b129
+     */
+    function leaveWorld(): boolean;
+    /**
+     * @since 3.2.0b129
+     */
+    function closeDialogs(): void;
 }

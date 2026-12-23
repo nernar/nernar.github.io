@@ -8,13 +8,17 @@ declare namespace Item {
      * if input was a numeric ID.
      */
     function getNumericId(id: string | number): number;
+    /**
+     * @internal Use {@link Item.getNumericId} instead.
+     */
+    function getIntegerIdByNameId(nameId: string): number;
 
     /**
      * Gets NativeItem instance that can be used to apply some properties to the
      * item.
      * @param id string ID of the item
      * @returns NativeItem instance associated with this item.
-     * @deprecated
+     * @deprecated Since 3.1.1b127 every property became part of {@link Item}.
      */
     function getItemById(id: string): NativeItem;
 
@@ -64,10 +68,12 @@ declare namespace Item {
     }
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isFood(id: number | string): boolean;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getNutrition(id: number | string): number;
@@ -127,6 +133,7 @@ declare namespace Item {
     }
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isArmor(id: number | string): boolean;
@@ -137,8 +144,12 @@ declare namespace Item {
      * @since 2.4.0b119
      */
     function getArmorValue(id: number | string): number;
+    /**
+     * @param id string or numeric item ID
+     */
     function setArmorDamageable(id: number | string, damageable: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isArmorDamageable(id: number | string): boolean;
@@ -155,6 +166,7 @@ declare namespace Item {
     function createArmorItem(nameID: string, name: string, texture: TextureData, params: ArmorParams): NativeItem;
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isThrowable(id: number | string): boolean;
@@ -177,10 +189,12 @@ declare namespace Item {
     function isNativeItem(id: number): boolean;
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function setMaxStack(id: number | string, size: number): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function setMaxStackSize(id: number | string, size: number): void;
@@ -197,6 +211,15 @@ declare namespace Item {
      */
     function getMaxStack(id: number, data: number): number;
     /**
+     * @param id string item ID
+     * @param data specific item data, `0` by default
+     * @returns Maximum stack size for the specified item.
+     * @since 3.1.1b127
+     */
+    function getMaxStack(id: string, data?: number): number;
+    /**
+     * @param id string or numeric item ID
+     * @param data specific item data, `0` by default
      * @returns Maximum stack size for the specified item.
      * @since 3.1.1b127
      */
@@ -204,10 +227,10 @@ declare namespace Item {
 
     /**
      * @param id numeric item ID
-     * @param data item data
+     * @param data item data, since 3.1.1b127 could be optional, `0` by default
      * @returns Current item name.
      */
-    function getName(id: number, data: number): string;
+    function getName(id: number, data?: number, extra?: ItemExtraData): string;
     /**
      * @param id numeric item ID
      * @param data item data
@@ -239,8 +262,9 @@ declare namespace Item {
     /**
      * Adds item to creative inventory.
      * @param id string or numeric item ID
-     * @param count amount of the item to be added, generally should be 1
-     * @param data item data
+     * @param count amount of the item to be added, generally
+     * should be `1` (and by default too)
+     * @param data item data, `0` by default
      */
     function addToCreative(id: number | string, count?: number, data?: number, extra?: ItemExtraData): void;
     /**
@@ -250,6 +274,13 @@ declare namespace Item {
      * @param ids array of items in group
      */
     function addCreativeGroup(name: string, displayedName: string, ids: number[]): void;
+    /**
+     * Creates group of creative items. Displayed name taken from `name`.
+     * @param name name of group
+     * @param ids array of items in group
+     * @since 3.1.1b127
+     */
+    function addCreativeGroup(name: string, ids: number[]): void;
     /**
      * Adds or creates a creative group with specified item.
      * @param name name of group
@@ -282,10 +313,12 @@ declare namespace Item {
      */
     function setCreativeCategory(id: number | string, category: number): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getCategory(id: number | string): EItemCategory;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getCreativeCategory(id: number | string): EItemCategory;
@@ -296,18 +329,21 @@ declare namespace Item {
      * @param enchant enchant type defining when enchants can or cannot be
      * applied to this item, one of the {@link EEnchantType}
      * @param value quality of the enchants that are applied, the higher this 
-     * value is, the better enchants you get with the same level
+     * value is, the better enchants you get with the same level, since 3.1.1b127 could be optional
      */
-    function setEnchantType(id: number | string, enchant: number, value: number): void;
+    function setEnchantType(id: number | string, enchant: number, value?: number): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
-    function setEnchantibility(id: number | string, type: number, value: number): void;
+    function setEnchantability(id: number | string, type: number, value: number): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getEnchantSlot(id: number | string): number;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getEnchantValue(id: number | string): number;
@@ -348,6 +384,7 @@ declare namespace Item {
      */
     function setToolRender(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isToolRender(id: number | string): boolean;
@@ -360,6 +397,7 @@ declare namespace Item {
      */
     function setHandEquipped(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isHandEquipped(id: number | string): boolean;
@@ -375,6 +413,13 @@ declare namespace Item {
      * @returns Maximum damage value for the specified item.
      */
     function getMaxDamage(id: number | string): number;
+    /**
+     * @param id numeric item ID
+     * @param data specific item data, `0` by default
+     * @returns Maximum damage value for the specified item.
+     * @since 3.1.1b127
+     */
+    function getMaxDamage(id: number | string, data: number): number;
 
     /**
      * Sets item as glint (like enchanted tools or golden apple).
@@ -383,6 +428,8 @@ declare namespace Item {
      */
     function setGlint(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
+     * @param data specific item data, `0` by default
      * @since 3.1.1b127
      */
     function isGlint(id: number | string, data?: number, extra?: ItemExtraData): void;
@@ -394,15 +441,19 @@ declare namespace Item {
      */
     function setLiquidClip(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
+     * @param data specific item data, `0` by default
      * @since 3.1.1b127
      */
     function isLiquidClip(id: number | string, data?: number): boolean;
 
     /**
+     * @param id string or numeric item ID
      * @deprecated No longer supported. Probably?
      */
     function setStackedByData(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isStackedByData(id: number | string): boolean;
@@ -414,39 +465,42 @@ declare namespace Item {
      */
     function setAllowedInOffhand(id: number | string, allowed: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isAllowedInOffhand(id: number | string): boolean;
 
     /**
      * 
-     * @param id 
-     * @param should 
+     * @param id string or numeric item ID
      * @since 2.4.0b119
      */
     function setShouldDespawn(id: number | string, should: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isShouldDespawn(id: number | string): boolean;
 
     /**
      * 
-     * @param id 
-     * @param resistant 
+     * @param id string or numeric item ID
      * @since 2.4.0b119
      */
     function setFireResistant(id: number | string, resistant: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isFireResistant(id: number | string): boolean;
 
     /**
+     * @param id string or numeric item ID
      * @since 2.4.0b119
      */
     function setExplodable(id: number | string, explodable: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isExplodable(id: number | string): boolean;
@@ -467,6 +521,7 @@ declare namespace Item {
      */
     function setUseAnimation(id: number | string, animType: number): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getUseAnimation(id: number | string): EItemAnimation;
@@ -478,24 +533,30 @@ declare namespace Item {
      */
     function setMaxUseDuration(id: number | string, duration: number): void;
     /**
+     * @param id string or numeric item ID
+     * @param data specific item data, `0` by default
      * @since 3.1.1b127
      */
-    function getMaxUseDuration(id: number | string): number;
+    function getMaxUseDuration(id: number | string, data?: number, extra?: ItemExtraData): number;
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function setRequiresIconOverride(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isRequiresIconOverride(id: number | string): boolean;
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function setMirroredSprite(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isMirroredSprite(id: number | string): boolean;
@@ -578,22 +639,42 @@ declare namespace Item {
     function registerDispenseFunction(nameID: string | number, func: Callback.ItemDispensedFunction): void;
 
     /**
-     * Invoke click on the block in world.
+     * Invoke click on the block in world. Its designed for server-side
+     * mods interactions. Also internally calls `invokeUseItemOn`.
      * @param coords coords of click on the block
      * @param item item which used on the block
      * @param noModCallback if `true`, mod ItemUse callback will be not executed
      * @param entity player which clicked on the block
-     * @internal
      */
     function invokeItemUseOn(coords: Callback.ItemUseCoordinates, item: ItemInstance, noModCallback: boolean, entity: number): void;
 
     /**
-     * Invoke click on the block in world without target.
+     * Invoke click on the block in world without target. Its designed for server-side
+     * mods interactions. Also internally calls `invokeUseItemNoTarget`.
      * @param item item which used on the block
      * @param noModCallback if `true`, mod ItemUse callback will be not executed
-     * @internal
      */
     function invokeItemUseNoTarget(item: ItemInstance, noModCallback: boolean): void;
+
+    /**
+     * Used to determine whether or not calling {@link Item.registerNameOverrideFunction}
+     * is required, called internally with `true` from this function.
+     * @param forced can be disabled and enabled later
+     * @since 3.1.1b127
+     */
+    function setNameOverrideCallbackForced(id: string | number, forced: boolean): void;
+    /**
+     * @since 3.1.1b127
+     */
+    function overrideCurrentName(name: string): void;
+    /**
+     * @since 3.1.1b127
+     */
+    function overrideCurrentIcon(textureName: string, textureData: number): void;
+    /**
+     * @since 3.1.1b127
+     */
+    function getLastIconOverridePath(): string;
 
     /**
      * Class representing item used to set it's properties.

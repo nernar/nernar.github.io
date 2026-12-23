@@ -35,6 +35,22 @@ interface BlockPosition extends Vector {
 }
 
 /**
+ * @since 3.2.0b129
+ */
+declare interface GenericPos3 {
+    x: number;
+    y: number;
+    z: number;
+    side: number;
+    vec: GenericPos3;
+    relative: GenericPos3;
+    makeRelativePos(): GenericPos3;
+    /* static*/ makeWithSideAndRelative(x: number, y: number, z: number, side: number): GenericPos3;
+    /* static*/ parse(o: any, nullable: boolean): GenericPos3;
+    toScriptableObject(): any;
+}
+
+/**
  * Abstract two points in space between which a region,
  * usually parallelepipedic, is formed.
  */
@@ -88,6 +104,21 @@ interface ItemInstance {
      */
     extra?: ItemExtraData;
 }
+
+declare interface JavaItemInstance extends ItemInstance {
+    // XXX: There could be constructors, but its not exported.
+    setItem(id: number, count: number, data: number): void;
+    /* static*/ parse(obj: any, nullable: boolean): JavaItemInstance;
+    asJson(): org.json.JSONObject;
+    isEmpty(): boolean;
+    getExtraPtr(): number;
+    getMaxStackSize(): number;
+    getMaxDamage(): number;
+    getItemName(): string;
+    isGlint(): boolean;
+    getItemModel(): ItemModel;
+}
+
 
 /**
  * Array of three or four elements representing item ID, count, data and extra respectively.

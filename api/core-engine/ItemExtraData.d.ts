@@ -10,7 +10,7 @@ declare class ItemExtraData {
 	/**
 	 * Creates a copy of current {@link ItemExtraData} instance with the same contents.
 	 */
-	constructor(extraData?: ItemExtraData);
+	constructor(obj: ItemExtraData);
 	/**
 	 * Creates an {@link ItemExtraData} Java object instance
 	 * from given native item extra data object pointer,
@@ -18,12 +18,14 @@ declare class ItemExtraData {
 	 */
 	constructor(pointer: number);
 
-	asJson(): org.json.JSONObject;
 	/**
 	 * Creates a copy of current {@link ItemExtraData} object.
 	 * @returns A created copy of the data.
 	 */
 	copy(): ItemExtraData;
+	/**
+	 * @returns Pointer to this extra, could be used to clone it.
+	 */
 	getValue(): number;
 	/**
 	 * @returns `true`, if item extra exists and is not empty.
@@ -64,15 +66,12 @@ declare class ItemExtraData {
 	 * @returns Enchantment name by it's ID and level.
 	 * @since 2.2.1b94 (not worked before)
 	 */
-	getEnchantName(id: number, level: number): string;
-	getRawEnchants(): number[][];
+	getEnchantName(id: number, level?: number): string;
 	getEnchants(): { [id: number]: number };
 	/**
 	 * @returns All enchantments names separated by line breaks.
 	 */
 	getAllEnchantNames(): string;
-	getAllCustomData(): string;
-	setAllCustomData(data: string): void;
 	/**
 	 * @returns Item's custom name.
 	 */
@@ -91,10 +90,12 @@ declare class ItemExtraData {
 	 * @since 2.0.5b44
 	 */
 	setCompoundTag(tag: NBT.CompoundTag): void;
+	getAllCustomData(): string;
+	setAllCustomData(data: Nullable<string>): void;
 	/**
-	 * @returns Reference to itself to be used in sequential calls.
+	 * Removes all custom parameters from item extra data.
 	 */
-	putObject(name: string, value: any): ItemExtraData;
+	removeCustomData(): void;
 	/**
 	 * Puts some custom string parameter to the extra data of the item.
 	 * @param name parameter name
@@ -130,6 +131,10 @@ declare class ItemExtraData {
 	 * @returns Reference to itself to be used in sequential calls.
 	 */
 	putBoolean(name: string, bool: boolean): ItemExtraData;
+	/**
+	 * @returns Reference to itself to be used in sequential calls.
+	 */
+	putSerializable(name: string, obj: any): ItemExtraData;
 	/**
 	 * @param name parameter name
 	 * @param fallback default value to be returned if item extra data doesn't
@@ -170,21 +175,18 @@ declare class ItemExtraData {
 	 * one, fallback value otherwise. If fallback was not specified, `null` is returned.
 	 */
 	getBoolean(name: string, fallback?: boolean): Nullable<boolean>;
-	/**
-	 * @returns Reference to itself to be used in sequential calls.
-	 */
-	putSerializable(name: string, serializableObject: any): ItemExtraData;
 	getSerializable(name: string): any;
-	/**
-	 * Removes all custom parameters from item extra data.
-	 */
-	removeCustomData(): void;
-	isFinalizableInstance(): boolean;
+	asJson(): org.json.JSONObject;
 
-	static unwrapObject(extra: any): Nullable<ItemExtraData>;
-	static unwrapValue(extra: any): number;
-	static getValueOrNullPtr(extra: ItemExtraData): number;
-	static getExtraOrNull(pointer: number): Nullable<ItemExtraData>;
-	static cloneExtra(extra: Nullable<ItemExtraData>): Nullable<ItemExtraData>;
-	static fromJson(json: org.json.JSONObject): Nullable<ItemExtraData>;
+	// TODO: Not exported in 3.2.0b129.
+	// getRawEnchants(): number[][];
+	// putObject(name: string, value: Nullable<any>): ItemExtraData;
+	// isFinalizableInstance(): boolean;
+
+	// static unwrapObject(extra: any): Nullable<ItemExtraData>;
+	// static unwrapValue(extra: any): number;
+	// static getValueOrNullPtr(extra: ItemExtraData): number;
+	// static getExtraOrNull(pointer: number): Nullable<ItemExtraData>;
+	// static cloneExtra(extra: Nullable<ItemExtraData>): Nullable<ItemExtraData>;
+	// static fromJson(json: org.json.JSONObject): Nullable<ItemExtraData>;
 }
