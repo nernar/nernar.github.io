@@ -1,5 +1,19 @@
 /// <reference path="./android.d.ts" />
 /**
+ * @since 3.2.0b129
+ */
+declare namespace ActorComponentManager {
+    function isValidEntity(uid: number): boolean;
+    function writeRawData(uid: number, scope: string, data: any): boolean;
+    function readRawData(uid: number, scope: string): any;
+    function setImmutableValue(uid: number, scope: string, value: any): boolean;
+    function getImmutableValue(uid: number, scope: string): any;
+    function putComponent(uid: number, scope: string, comp: any): boolean;
+    function getComponent(uid: number, scope: string): any;
+    function destroyComponent(uid: number, scope: string): boolean;
+    function clearData(uid: number, scope: string): boolean;
+}
+/**
  * Class, upon which armor and attachments render is based
  * It is a model that consists of parts, same as in {@link Render},
  * but more abstract, allows creating root parts instead of
@@ -1774,6 +1788,13 @@ declare namespace BlockSource {
 		items: ItemInstance[];
 		experience: number;
 	}
+	interface JavaBlockBreakResult {
+		getItems(): java.util.List<ItemInstance>;
+		getExperience(): number;
+		setExperience(experience: number): void;
+		addExperience(experience: number): void;
+		asScriptable(): BlockBreakResult;
+	}
 }
 
 /**
@@ -1787,68 +1808,45 @@ declare class BlockSource {
 	 * was not created yet).
 	 */
 	static getDefaultForDimension(dimension: number): Nullable<BlockSource>;
-
 	/**
 	 * @returns Interface to the dimension where the given entity is 
 	 * (`null` if given entity does not exist or the dimension is not loaded 
 	 * and interface was not created).
 	 */
 	static getDefaultForActor(entityUid: number): Nullable<BlockSource>;
-
 	/**
 	 * @returns BlockSource for world generation.
 	 */
 	static getCurrentWorldGenRegion(): Nullable<BlockSource>;
-
 	/**
 	 * @returns BlockSource for the current client.
 	 * @since 2.1.0b57 (caching since 2.3.1b115)
 	 */
 	static getCurrentClientRegion(): Nullable<BlockSource>;
-
-	/**
-	 * 
-	 * @param pointer 
-	 */
 	static getFromCallbackPointer(pointer: number): Nullable<BlockSource>;
-
 	/**
-	 * 
-	 * @param pointer 
 	 * @since 2.3.1b115
 	 */
 	static getFromServerCallbackPointer(pointer: number): Nullable<BlockSource>;
-
 	/**
-	 * 
+	 * @internal Resets currently last received sources.
 	 */
 	static resetDefaultBlockSources(): void;
 
 	/**
-	 * 
+	 * Volatile method, may be missing in some versions.
+	 * Readded in 3.2.0b129.
 	 */
 	getPointer(): number;
 
 	/**
-	 * 
-	 * @param allowed 
+     * @since 3.2.0b129
 	 */
+    isServerSide(): boolean;
+
 	setBlockUpdateAllowed(allowed: boolean): void;
-
-	/**
-	 * 
-	 */
 	getBlockUpdateAllowed(): boolean;
-
-	/**
-	 * 
-	 * @param type 
-	 */
 	setBlockUpdateType(type: number): void;
-
-	/**
-	 * 
-	 */
 	getBlockUpdateType(): number;
 
 	/**
@@ -1858,7 +1856,6 @@ declare class BlockSource {
 	 * @since 2.2.1b102
 	 */
 	setDestroyParticlesEnabled(enabled: boolean): void;
-
 	/**
 	 * @since 2.2.1b102
 	 */
@@ -1871,7 +1868,6 @@ declare class BlockSource {
 	 * @param z Z coord of the block
 	 */
 	getBlockId(x: number, y: number, z: number): number;
-
 	/**
 	 * @returns Block's ID at coords.
 	 * @param x X coord of the block
@@ -1880,7 +1876,6 @@ declare class BlockSource {
 	 * @since 2.2.1b96
 	 */
 	getBlockID(x: number, y: number, z: number): number;
-
 	/**
 	 * @returns Block's data at coords.
 	 * @param x X coord of the block
@@ -1898,78 +1893,97 @@ declare class BlockSource {
 	 * @since 2.1.0b59
 	 */
 	getBlock(x: number, y: number, z: number): BlockState | Tile;
-
 	/**
-	 * @returns Object of the extra block on given coords.
-	 * @since 2.2.1b95
+     * @since 3.2.0b129
 	 */
-	getExtraBlock(x: number, y: number, z: number): BlockState;
-
+    getBlockIdDataAndState(x: number, y: number, z: number): number;
 	/**
 	 * Sets block on coords.
 	 * @param id ID of the block to set
 	 * @param data data of the block to set
 	 */
 	setBlock(x: number, y: number, z: number, id: number, data: number): void;
-
 	/**
 	 * Sets block on coords.
 	 * @param id ID of the block to set
 	 * @since 2.2.1b95
 	 */
 	setBlock(x: number, y: number, z: number, id: number): void;
-
+	/**
+	 * Sets block on coords with specified options.
+     * @since 3.2.0b129
+	 */
+    setBlock(x: number, y: number, z: number, id: number, data: number, allowUpdate: boolean, updateType: number): void;
 	/**
 	 * Sets block by given {@link BlockState} on coords.
 	 */
 	setBlock(x: number, y: number, z: number, state: BlockState): void;
+	/**
+	 * Sets block by given {@link BlockState.getRuntimeId}
+	 * on coords with specified options.
+     * @since 3.2.0b129
+	 */
+    setBlockByRuntimeId(x: number, y: number, z: number, runtimeId: number, allowUpdate: boolean, updateType: number): void;
 
+	/**
+	 * @returns Object of the extra block on given coords.
+	 * @since 2.2.1b95
+	 */
+	getExtraBlock(x: number, y: number, z: number): BlockState;
+	/**
+     * @since 3.2.0b129
+	 */
+    getExtraBlockIdDataAndState(x: number, y: number, z: number): number;
 	/**
 	 * Sets extra block (for example, water inside another blocks),
 	 * on given coords by given ID and data.
 	 * @since 2.2.1b95
 	 */
 	setExtraBlock(x: number, y: number, z: number, id: number, data?: number): void;
-
+	/**
+	 * 
+	 * Sets extra block (for example, water inside another blocks),
+	 * on given coords by given ID and data with specified options.
+     * @since 3.2.0b129
+	 */
+    setExtraBlock(x: number, y: number, z: number, id: number, data: number, allowUpdate: boolean, updateType: number): void;
 	/**
 	 * Sets extra block (for example, water inside another blocks),
 	 * on given coords by given {@link BlockState}.
 	 * @since 2.2.1b95
 	 */
 	setExtraBlock(x: number, y: number, z: number, state: BlockState): void;
+	/**
+	 * Sets extra block (for example, water inside another blocks),
+	 * on given coords by given {@link BlockState.getRuntimeId}
+	 * with specified options.
+     * @since 3.2.0b129
+	 */
+    setExtraBlockByRuntimeId(x: number, y: number, z: number, runtimeId: number, allowUpdate: boolean, updateType: number): void;
 
+	addToTickingQueue(x: number, y: number, z: number, runtimeId: number, delay: number, todo: number): void;
 	/**
 	 * @since 2.2.1b102
 	 */
 	addToTickingQueue(x: number, y: number, z: number, state: BlockState, delay: number, todo?: number): void;
-
 	/**
 	 * @since 2.2.1b102
 	 */
 	addToTickingQueue(x: number, y: number, z: number, delay: number, todo?: number): void;
 
 	/**
-	 * 
      * @since 2.4.0b119
 	 */
 	getRainLevel(): number;
-
 	/**
-	 * 
-	 * @param level 
      * @since 2.4.0b119
 	 */
 	setRainLevel(level: number): void;
-
 	/**
-	 * 
      * @since 2.4.0b119
 	 */
 	getLightningLevel(): number;
-
 	/**
-	 * 
-	 * @param level 
      * @since 2.4.0b119
 	 */
 	setLightningLevel(level: number): void;
@@ -1981,6 +1995,14 @@ declare class BlockSource {
 	 * @param drop whether to provide drop for the block or not
 	 */
 	destroyBlock(x: number, y: number, z: number, drop?: boolean): void;
+	/**
+	 * Destroys block on coords producing appropriate drop
+	 * and particles. Do not use for massive tasks due to particles being 
+	 * produced.
+	 * @param drop whether to provide drop for the block or not
+     * @since 3.2.0b129
+	 */
+	destroyBlock(x: number, y: number, z: number, drop: boolean, updateType: number, destroyParticles: boolean): void;
 
 	/**
 	 * Destroys block on coords by entity using specified item or without it.
@@ -1990,7 +2012,6 @@ declare class BlockSource {
 	 * @since 2.2.0b83
 	 */
 	breakBlock(x: number, y: number, z: number, allowDrop: boolean, entityUid?: number, item?: ItemInstance): void;
-
 	/**
 	 * Destroys block on coords by entity using specified item.
 	 * @param allowDrop whether to provide drop for the block or not
@@ -1998,7 +2019,8 @@ declare class BlockSource {
 	 * @since 2.2.0b83
 	 */
 	breakBlock(x: number, y: number, z: number, allowDrop: boolean, item: ItemInstance): void;
-
+    breakBlockForResult(x: number, y: number, z: number, entityUid: number, item?: ItemInstance): BlockSource.JavaBlockBreakResult;
+    breakBlockForResult(x: number, y: number, z: number, item?: ItemInstance): BlockSource.JavaBlockBreakResult;
 	/**
 	 * Same as breakBlock, but returns object containing drop and experience.
 	 * @param entityUid entity ID or -1 ID if entity is not specified
@@ -2006,7 +2028,6 @@ declare class BlockSource {
 	 * @since 2.2.0b83
 	 */
 	breakBlockForJsResult(x: number, y: number, z: number, entityUid?: number, item?: ItemInstance): BlockSource.BlockBreakResult;
-
 	/**
 	 * Same as breakBlock, but returns object containing drop and experience.
 	 * @param item tool which broke block
@@ -2018,7 +2039,7 @@ declare class BlockSource {
 	  * Creates an explosion on coords.
 	  * @param power defines how many blocks can the explosion destroy and what
 	  * blocks can or cannot be destroyed
-	  * @param fire if true, puts the crater on fire
+	  * @param fire if `true`, puts the crater on fire
 	  */
 	explode(x: number, y: number, z: number, power: number, fire: boolean): void;
 
@@ -2033,10 +2054,31 @@ declare class BlockSource {
 	getDimension(): number;
 
 	/**
+     * @since 3.2.0b129
+	 */
+	getScene(): GameObjectManager;
+
+	/**
+     * @since 3.2.0b129
+	 */
+	nativeGetBlockEntity(x: number, y: number, z: number): number;
+	/**
 	 * @returns Interface to the vanilla TileEntity (chest, furnace, etc.) 
 	 * on the coords, and null if it's not found.
 	 */
 	getBlockEntity(x: number, y: number, z: number): Nullable<NativeTileEntity>;
+	/**
+     * @since 3.2.0b129
+	 */
+	getBlockEntityAny(x: number, y: number, z: number): Nullable<any>;
+	/**
+     * @since 3.2.0b129
+	 */
+    getBlockEntityNotNative(x: number, y: number, z: number): Nullable<any>;
+	/**
+     * @since 3.2.0b129
+	 */
+    getOrAddBlockEntity(x: number, y: number, z: number): Nullable<any>;
 
 	/**
 	 * @param x X coord of the block
@@ -2055,7 +2097,6 @@ declare class BlockSource {
 	 * @returns Temperature of the biome on coords.
 	 */
 	getBiomeTemperatureAt(x: number, y: number, z: number): number;
-
 	/**
 	 * @returns Downfall of the biome on coords.
 	 * @since 2.2.1b96
@@ -2066,6 +2107,11 @@ declare class BlockSource {
 	 * @returns Grass color on chunk coords.
 	 */
 	getGrassColor(x: number, z: number): number;
+	/**
+	 * @returns Grass color on chunk coords.
+	 * @deprecated Height is unused in 2D biomes, use this method without `y` instead.
+	 */
+	getGrassColor(x: number, y: number, z: number): number;
 
 	/**
 	 * @param material numeric identifier of block material, which is specified when
@@ -2082,13 +2128,16 @@ declare class BlockSource {
 	 * @returns `true` if chunk is loaded, `false` otherwise.
 	 */
 	isChunkLoaded(chunkX: number, chunkZ: number): boolean;
-
 	/**
 	 * @param x X coord of the position
 	 * @param z Z coord of the position
 	 * @returns `true` if chunk on the position is loaded, `false` otherwise.
 	 */
 	isChunkLoadedAt(x: number, z: number): boolean;
+	/**
+	 * @deprecated Use this method without `y`, chunk always loads all subchunks.
+	 */
+	isChunkLoadedAt(x: number, y: number, z: number): boolean;
 
 	/**
 	 * @param chunkX X coord of the chunk
@@ -2096,24 +2145,26 @@ declare class BlockSource {
 	 * @returns Loading state of the chunk by chunk coords.
 	 */
 	getChunkState(chunkX: number, chunkZ: number): number;
-
 	/**
 	 * @param x X coord of the position
 	 * @param z Z coord of the position
 	 * @returns Loading state of the chunk by coords.
 	 */
 	getChunkStateAt(x: number, z: number): number;
-
 	/**
-     * @returns Light level on the specified coordinates, from 0 to 15.
-	 * @since 2.1.0b69
-     */
-	getLightLevel(x: number, y: number, z: number): number;
+	 * @deprecated Use this method without `y`, chunk always generates all subchunks.
+	 */
+	getChunkStateAt(x: number, y: number, z: number): number;
 
 	/**
 	 * @returns Whether the sky can be seen from coords.
 	 */
 	canSeeSky(x: number, y: number, z: number): boolean;
+	/**
+     * @returns Light level on the specified coordinates, from 0 to 15.
+	 * @since 2.1.0b69
+     */
+	getLightLevel(x: number, y: number, z: number): number;
 
 	/**
 	 * @param type entity type, since 2.3.1b115 could be used
@@ -2123,7 +2174,6 @@ declare class BlockSource {
 	 * and all except the entities of the given type, if blacklist value is `true`.
 	 */
 	fetchEntitiesInAABB(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, type?: number, blacklist?: boolean): number[];
-
 	/**
 	 * @param namespace entity namespace, e.g. "minecraft"
 	 * @param type entity type, e.g. "chicken"
@@ -2131,7 +2181,6 @@ declare class BlockSource {
 	 * @since 2.3.1b115
 	 */
 	fetchEntitiesOfTypeInAABB(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, namespace: string, type: string): number[];
-
 	/**
 	 * @param type namespaced entity type, e.g. "minecraft:chicken"; if there is
 	 * no namespace, default "minecraft" will be used instead, e.g. "chicken"
@@ -2148,7 +2197,6 @@ declare class BlockSource {
 	 * and all except the entities of the given type, if blacklist value is `true`.
 	 */
 	listEntitiesInAABB(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, type?: number, blacklist?: boolean): number[];
-
 	/**
 	 * @param namespace entity namespace, e.g. "minecraft"
 	 * @param type entity type, e.g. "chicken"
@@ -2156,7 +2204,6 @@ declare class BlockSource {
 	 * @since 2.3.1b115
 	 */
 	listEntitiesOfTypeInAABB(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, namespace: string, type: string): number[];
-
 	/**
 	 * @param type namespaced entity type, e.g. "minecraft:chicken"; if there is
 	 * no namespace, default "minecraft" will be used instead, e.g. "chicken"
@@ -2181,13 +2228,20 @@ declare class BlockSource {
 	/**
 	  * Spawns entity of given namespace by string type on coords
 	  * with optional spawn events data.
+	  * @deprecated Use {@link BlockSource.spawnNamespacedEntity} to disambiguate methods.
+	  */
+	spawnEntity(x: number, y: number, z: number, namespace: string, type: string, initData?: string): number;
+
+	/**
+	  * Spawns entity of given namespace by string type on coords
+	  * with optional spawn events data.
 	  * @example
 	  * ```ts
 	  * Callback.addCallback("ItemUse", (coords: ItemUseCoordinates, item: ItemInstance, block: Tile, isExternal: boolean, player: number) =>
-	  * 	BlockSource.getDefaultForActor(player)?.spawnEntity(coords.relative.x, coords.relative.y, coords.relative.z, "minecraft", "chicken", ""));
+	  * 	BlockSource.getDefaultForActor(player)?.spawnNamespacedEntity(coords.relative.x, coords.relative.y, coords.relative.z, "minecraft", "chicken", ""));
 	  * ```
 	  */
-	spawnEntity(x: number, y: number, z: number, namespace: string, type: string, initData?: string): number;
+	spawnNamespacedEntity(x: number, y: number, z: number, namespace: string, type: string, initData: string): number;
 
 	/**
 	 * Creates dropped item and returns entity ID.
@@ -2195,9 +2249,9 @@ declare class BlockSource {
 	 * @param count count of the item to drop
 	 * @param data data of the item to drop
 	 * @param extra extra of the item to drop
-	 * @returns Drop entity ID.
+	 * @returns Spawned drop entity ID.
 	 */
-	spawnDroppedItem(x: number, y: number, z: number, id: number, count: number, data: number, extra?: ItemExtraData): number;
+	spawnDroppedItem(x: number, y: number, z: number, id: number, count?: number, data?: number, extra?: ItemExtraData): number;
 
 	/**
 	  * Spawns experience orbs on coords.
@@ -2246,7 +2300,6 @@ declare class BlockSource {
      * @since 3.1.1b127
      */
     playSound(x: number, y: number, z: number, sound: string, volume?: number, pitch?: number, playerUids?: number[]): void;
-
     /**
      * Plays sound to entity by radius 16 blocks from source,
 	 * if volume bigger than 1.0, radius multiplies to volume.
@@ -2258,7 +2311,6 @@ declare class BlockSource {
      * @since 3.1.1b127
      */
     playSoundAtEntity(entityUid: number, sound: string, volume?: number, pitch?: number, playerUids?: number[]): void;
-
     /**
      * Method to stop sound by name for defined player list.
      * @param sound resource pack sound name
@@ -2271,6 +2323,16 @@ declare class BlockSource {
 declare namespace BlockState {
     interface KeyStateScriptable {
         [key: number]: number
+    }
+    /**
+     * @since 3.2.0b129
+     */
+    interface Enumerator {
+        getDataRangeEnd(): number;
+        getTotalDataBits(): number;
+        getTotalVariants(): number;
+        getStateForData(data: number): BlockState;
+        forEachForScript(fn: (...args: any[]) => any): void;
     }
 }
 
@@ -2333,18 +2395,49 @@ declare class BlockState implements Tile {
     static registerBlockState(key: string, capacity: number): number;
 
     /**
+     * @since 3.2.0b129
+     */
+    static parse(o: any, nullable: boolean): BlockState;
+
+    /**
      * @returns Numeric state identifier that can be used for most
      * block operations. Works for both new and vanilla states.
      * @since 2.4.0b122-4
      */
     static getIdByName(key: string): EBlockStates | number;
-
     /**
      * @returns Named state identifier, stable for saving in tiles and
      * other objects in mods. Works for both new and vanilla states.
      * @since 2.4.0b122-4
      */
     static getNameById(state: number): string;
+    /**
+     * @returns Maximum capacity of state, state takes
+     * values from 0 to capacity (exclusive).
+     * @since 2.4.0b122-4
+     */
+    static getBlockStateCapacity(state: EBlockStates | number): number;
+
+    /**
+     * @since 3.2.0b129
+     */
+    static enumerateBlockStates(id: number): BlockState.Enumerator;
+    /**
+     * @since 3.2.0b129
+     */
+    static runtimeIdByStates(id: number, statesAndValues: number[]): number;
+    /**
+     * @since 3.2.0b129
+     */
+    static getIdFromRuntimeId(runtimeId: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    static getDataFromRuntimeId(runtimeId: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    static getRuntimeIdFromIdData(id: number, data: number): number;
 
     /**
      * @returns List of all state keys, including vanilla ones
@@ -2354,28 +2447,19 @@ declare class BlockState implements Tile {
     static getAllStates(): string[];
 
     /**
-     * @returns Maximum capacity of state, state takes
-     * values from 0 to capacity (exclusive).
-     * @since 2.4.0b122-4
+     * Numeric ID of the block.
      */
-    static getBlockStateCapacity(state: EBlockStates | number): number;
-
+    readonly id: number;
     /**
      * Data of the block.
      */
     readonly data: number;
 
     /**
-     * Numeric ID of the block.
-     */
-    readonly id: number;
-
-    /**
      * Constructs new BlockState object
      * from given ID and data.
      */
     constructor(id: number, data: number);
-
     /**
      * Constructs new BlockState object
      * from given ID and states object.
@@ -2386,17 +2470,18 @@ declare class BlockState implements Tile {
      * @returns ID of the block.
      */
     getId(): number;
-
     /**
      * @returns Data of the block.
      */
     getData(): number;
-
     /**
      * @returns ID of the blockstate in runtime.
      */
     getRuntimeId(): number;
-
+    /**
+     * @since 3.2.0b129
+     */
+    getResolvedData(): number;
     /**
      * @returns Whether the state is valid.
      */
@@ -2407,19 +2492,16 @@ declare class BlockState implements Tile {
      * if it's present in the following object.
      */
     getState(state: number): number;
-
     /**
      * @returns Whether the state by given number
      * is present in the following object.
      */
     hasState(state: number): boolean;
-
     /**
      * Adds state to the following object.
      * @returns BlockState object itself.
      */
     addState(state: number, value: number): BlockState;
-
     /**
      * Adds states to the following object
      * from given map instance.
@@ -2427,7 +2509,6 @@ declare class BlockState implements Tile {
      * @since 2.2.1b102
      */
     addStatesMap(states: java.util.Map<unknown, number>): BlockState;
-
     /**
      * Adds states to the following object
      * from given JS object instance.
@@ -2435,25 +2516,21 @@ declare class BlockState implements Tile {
      * @since 2.2.1b102
      */
     addStates(states: object): BlockState;
-
     /**
      * @returns All states from following object
      * in {@link java.util.Map} instance.
      */
     getStates(): java.util.Map<number, number>;
-
     /**
      * @returns All named states from following object
      * in {@link java.util.Map} instance.
      */
     getNamedStates(): java.util.Map<string, number>;
-
     /**
      * @returns All states from following object
      * in JS object instance.
      */
     getStatesScriptable(): BlockState.KeyStateScriptable;
-
     /**
      * @returns All named states from following object
      * in JS object instance.
@@ -2465,7 +2542,6 @@ declare class BlockState implements Tile {
      * according to different parameters.
      */
     equals(object: any): boolean;
-
 }
 /**
  * Module used to handle callbacks. Investigate details about the 
@@ -5033,37 +5109,10 @@ declare namespace Dimensions {
         number
 
     /**
-     * Function to enable or disable stars by nights.
-     * @param dimensionId numeric id of the dimension
-     * @param enabled 
-     */
-    function setShouldRenderStars(dimensionId: number, enabled: boolean): void;
-    
-    /**
-     * Function to enable or disable sun by days.
-     * @param dimensionId numeric id of the dimension
-     * @param enabled 
-     */
-    function setShouldRenderSun(dimensionId: number, enabled: boolean): void;
-
-    /**
-     * Function to enable or disable moon by nights.
-     * @param dimensionId numeric id of the dimension
-     * @param enabled 
-     */
-    function setShouldRenderMoon(dimensionId: number, enabled: boolean): void;
-
-    /**
-     * Function to enable or disable clouds.
-     * @param dimensionId numeric id of the dimension
-     * @param enabled 
-     */
-    function setShouldRenderClouds(dimensionId: number, enabled: boolean): void;
-
-    /**
      * Function to set, can liquid evaporate or not.
      * @param dimensionId numeric id of the dimension
      * @param evaporates if true water will evaporate just like nether
+     * @since 3.1.0b126
      */
     function setEvaporatesLiquids(dimensionId: number, evaporates: boolean): void;
 
@@ -5071,6 +5120,7 @@ declare namespace Dimensions {
      * Function to set, has world tick of weather seasons or not. 
      * @param dimensionId numeric id of the dimension
      * @param seasons if true weather will work
+     * @since 3.1.0b126
      */
     function setWeatherSeasons(dimensionId: number, seasons: boolean): void;
 
@@ -5080,7 +5130,7 @@ declare namespace Dimensions {
      * @param dimensionId numeric id of the dimension
      * @param hasSkyLight if true, the sky produces light in the dimension
      */
-    function setHasSkyLight(dimensionId: number, hasSkyLight: boolean): void;
+    function setHasSkylight(dimensionId: number, hasSkyLight: boolean): void;
 
     /**
      * Returns number between 0 and 7 (inclusive), which represents chance to spawn
@@ -5097,6 +5147,47 @@ declare namespace Dimensions {
      * @since 3.1.0b126
      */
     function getMoonBrightness(dimensionId: number): number;
+
+    /**
+     * Function to enable or disable stars by nights.
+     * @param dimensionId numeric id of the dimension
+     * @since 3.1.0b126
+     */
+    function setShouldRenderStars(dimensionId: number, enabled: boolean): void;
+    
+    /**
+     * Function to enable or disable sun by days.
+     * @param dimensionId numeric id of the dimension
+     * @since 3.1.0b126
+     */
+    function setShouldRenderSun(dimensionId: number, enabled: boolean): void;
+
+    /**
+     * Function to enable or disable moon by nights.
+     * @param dimensionId numeric id of the dimension
+     * @since 3.1.0b126
+     */
+    function setShouldRenderMoon(dimensionId: number, enabled: boolean): void;
+
+    /**
+     * Function to enable or disable clouds.
+     * @param dimensionId numeric id of the dimension
+     * @since 3.1.0b126
+     */
+    function setShouldRenderClouds(dimensionId: number, enabled: boolean): void;
+
+    /**
+     * Sets star brightness.
+     * @param interval number between 0 and 1
+     * @since 3.2.0b129
+     */
+    function setStarBrightness(dimensionId: number, interval: number): void;
+
+    /**
+     * Resets star brightness.
+     * @since 3.2.0b129
+     */
+    function resetStarBrightness(dimensionId: number): void;
 }
 /**
  * @since 2.3.1b115
@@ -5640,10 +5731,50 @@ declare namespace Entity {
 
     /**
      * Makes rider ride entity.
-     * @param entityUid ridden entity
+     * @param mountUid ridden entity
      * @param riderUid rider entity
+     * @since 3.2.0b129 (broken starting from 3.0.0b124)
      */
-    function rideAnimal(entityUid: number, riderUid: number): void;
+    function rideAnimal(mountUid: number, riderUid: number): void;
+
+    /**
+     * @returns Entity that is ridden by specified entity.
+     */
+    function getRiding(riderUid: number): number;
+
+    /**
+     * @returns Entity that is riding the specified entity.
+     */
+    function getRider(mountUid: number): number;
+
+    /**
+     * @param seat index, first and default is `0`
+     * @returns Entity that is riding the specified entity.
+     * @since 3.2.0b129
+     */
+    function getRider(mountUid: number, seat: number): number;
+
+    /**
+     * @returns Counts riders of the specified entity.
+     * @since 3.2.0b129
+     */
+    function getRiderCount(mountUid: number): number;
+
+    /**
+     * @param mountUid ridden entity
+     * @param riderUid rider entity
+     * @returns Can specified rider seat on mount, seat could be occupied.
+     * @since 3.2.0b129
+     */
+    function canRide(mountUid: number, riderUid: number): boolean;
+
+    /**
+     * Stands up specified entity from its mount.
+     * @param exitFromRider default `true`, teleports entity above rider,
+     * otherwise it will dropped right in-place where riding stopped
+     * @since 3.2.0b129
+     */
+    function stopRiding(riderUid: number, exitFromRider?: boolean): void;
 
     /**
      * @returns Entity name tag or player name.
@@ -5695,16 +5826,6 @@ declare namespace Entity {
      * @param sneak if `true`, entity becomes sneaking, else not
      */
     function setSneaking(entityUid: number, sneak: boolean): void;
-
-    /**
-     * @returns Entity that is riding the specified entity.
-     */
-    function getRider(entityUid: number): number;
-
-    /**
-     * @returns Entity that is ridden by specified entity.
-     */
-    function getRiding(entityUid: number): number;
 
     /**
      * Puts entity on fire.
@@ -5785,11 +5906,35 @@ declare namespace Entity {
      * No checks are performed.
      */
     function setPosition(entityUid: number, x: number, y: number, z: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setX(entityUid: number, x: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setY(entityUid: number, y: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setZ(entityUid: number, z: number): void;
 
     /**
      * @returns Entity position.
      */
     function getPosition(entityUid: number): Vector;
+    /**
+     * @since 3.2.0b129
+     */
+    function getX(entityUid: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getY(entityUid: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getZ(entityUid: number): number;
 
     /**
      * Updates current entity position by specified coordinates.
@@ -5800,12 +5945,36 @@ declare namespace Entity {
      * Set current entity's velocity using velocity vector.
      */
     function setVelocity(entityUid: number, x: number, y: number, z: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setVelocityX(entityUid: number, x: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setVelocityY(entityUid: number, y: number): void;
+    /**
+     * @since 3.2.0b129
+     */
+    function setVelocityZ(entityUid: number, z: number): void;
 
     /**
      * Get current entity's velocity using velocity vector.
      * @returns Containing current entity's velocity.
      */
     function getVelocity(entityUid: number): Vector;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityX(entityUid: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityY(entityUid: number): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityZ(entityUid: number): number;
 
     /**
      * Updates current entity's velocity by specified value.
@@ -6127,26 +6296,71 @@ declare namespace Entity {
      * specified parameters. All the setters return current {@link Entity.PathNavigation} 
      * instance to be able to produce chained calls.
      * @since 2.0.3b33 (broken in 3.0.0b124, 3.1.0b125)
+     * @remarks
+     * Starting with 3.2.0b129 chained calls is not supported.
      */
     interface PathNavigation {
+        /**
+         * @internal
+         */
+        /* static*/ cleanupAll(): void;
+
         /**
          * Builds path to the specified coordinates.
          * @param speed entity movement speed
          */
-        moveToCoords(x: number, y: number, z: number, speed: number): PathNavigation;
-
+        moveToCoords(x: number, y: number, z: number, speed: number): void;
         /**
          * Builds path to the specified entity. Note that current coordinates of
          * entity are used, and are not updated.
          * @param speed entity movement speed
          */
-        moveToEntity(entity: number, speed: number): PathNavigation;
+        moveToEntity(entity: number, speed: number): void;
 
+        getMaxNavigationDistance(): number;
+        setMaxNavigationDistance(distance: number): void;
+        getEndPathRadiusSqr(): number;
+        setEndPathRadius(radius: number): void;
         /**
-         * Sets function to be notified when path navigation is finished or aborted.
-         * @param callback function to be called when navigation is finished or aborted
+         * @since 2.2.1b93
          */
-        setResultFunction(callback: PathNavigationResultFunction): PathNavigation;
+        getHasEndPathRadius(): boolean;
+        /**
+         * @since 2.2.1b93
+         */
+        setHasEndPathRadius(has: boolean): void;
+
+        isDone(): boolean;
+        stop(): void;
+        setType(type: number): void;
+        /**
+         * @returns Entity's speed value.
+         */
+        getSpeed(): number;
+        /**
+         * Sets entity's speed value.
+         */
+        setSpeed(speed: number): void;
+        /**
+         * @since 2.2.1b93
+         */
+        isStuck(ticks: number): boolean;
+        /**
+         * @since 2.2.1b93
+         */
+        getTerminationThreshold(): number;
+        /**
+         * @since 2.2.1b93
+         */
+        setTerminationThreshold(threshold: number): void;
+        /**
+         * @since 2.2.1b93
+         */
+        getTickTimeout(): number;
+        /**
+         * @since 2.2.1b93
+         */
+        setTickTimeout(ticks: number): void;
 
         /**
          * @returns Whether the entity can pass doors.
@@ -6155,11 +6369,7 @@ declare namespace Entity {
         /**
          * Sets entity's door passing ability.
          */
-        setCanPassDoors(can: boolean): PathNavigation;
-
-        isRiverFollowing(): boolean;
-        setIsRiverFollowing(follow: boolean): PathNavigation;
-
+        setCanPassDoors(can: boolean): void;
         /**
          * @returns Whether the entity can open doors.
          */
@@ -6167,8 +6377,11 @@ declare namespace Entity {
         /**
          * Sets entity's door opening ability.
          */
-        setCanOpenDoors(can: boolean): PathNavigation;
-
+        setCanOpenDoors(can: boolean): void;
+        isRiverFollowing(): boolean;
+        setIsRiverFollowing(follow: boolean): void;
+        isAmphibious(): boolean;
+        setIsAmphibious(amphibious: boolean): void;
         /**
          * @since 2.2.1b93
          */
@@ -6176,8 +6389,7 @@ declare namespace Entity {
         /**
          * Sets entity's sun avoiding.
          */
-        setAvoidSun(avoid: boolean): PathNavigation;
-
+        setAvoidSun(avoid: boolean): void;
         /**
          * @returns Whether the entity avoids water.
          */
@@ -6185,48 +6397,25 @@ declare namespace Entity {
         /**
          * Sets entity's water avoiding.
          */
-        setAvoidWater(avoid: boolean): PathNavigation;
-
-        setEndPathRadius(radius: number): PathNavigation;
-
+        setAvoidWater(avoid: boolean): void;
         getCanSink(): boolean;
-        setCanSink(can: boolean): PathNavigation;
-
+        setCanSink(can: boolean): void;
         getAvoidDamageBlocks(): boolean;
-        setAvoidDamageBlocks(avoid: boolean): PathNavigation;
-
+        setAvoidDamageBlocks(avoid: boolean): void;
         getCanFloat(): boolean;
-        setCanFloat(can: boolean): PathNavigation;
-
-        isAmphibious(): boolean;
-        setIsAmphibious(amphibious: boolean): PathNavigation;
-
+        setCanFloat(can: boolean): void;
         getAvoidPortals(): boolean;
-        setAvoidPortals(avoid: boolean): PathNavigation;
-
+        setAvoidPortals(avoid: boolean): void;
         getCanBreach(): boolean;
-        setCanBreach(can: boolean): PathNavigation;
-
+        setCanBreach(can: boolean): void;
         /**
          * @returns Whether entity can jump.
          */
         getCanJump(): boolean;
-
         /**
          * Enables or disables entity's jumping ability.
          */
-        setCanJump(can: boolean): PathNavigation;
-
-        /**
-         * @returns Entity's speed value.
-         */
-        getSpeed(): number;
-
-        /**
-         * Sets entity's speed value.
-         */
-        setSpeed(speed: number): PathNavigation;
-
+        setCanJump(can: boolean): void;
         /**
          * @since 2.2.1b93
          */
@@ -6234,8 +6423,7 @@ declare namespace Entity {
         /**
          * @since 2.2.1b93
          */
-        setCanPathOverLava(can: boolean): PathNavigation;
-
+        setCanPathOverLava(can: boolean): void;
         /**
          * @since 2.2.1b93
          */
@@ -6243,8 +6431,7 @@ declare namespace Entity {
         /**
          * @since 2.2.1b93
          */
-        setCanWalkInLava(can: boolean): PathNavigation;
-
+        setCanWalkInLava(can: boolean): void;
         /**
          * @since 2.2.1b93
          */
@@ -6252,39 +6439,13 @@ declare namespace Entity {
         /**
          * @since 2.2.1b93
          */
-        setCanOpenIronDoors(can: boolean): PathNavigation;
+        setCanOpenIronDoors(can: boolean): void;
 
         /**
-         * @since 2.2.1b93
+         * Sets function to be notified when path navigation is finished or aborted.
+         * @param callback function to be called when navigation is finished or aborted
          */
-        getHasEndPathRadius(): boolean;
-        /**
-         * @since 2.2.1b93
-         */
-        setHasEndPathRadius(has: boolean): PathNavigation;
-
-        /**
-         * @since 2.2.1b93
-         */
-        getTerminationThreshold(): number;
-        /**
-         * @since 2.2.1b93
-         */
-        getTerminationThreshold(threshold: number): PathNavigation;
-
-        /**
-         * @since 2.2.1b93
-         */
-        getTickTimeout(): number;
-        /**
-         * @since 2.2.1b93
-         */
-        setTickTimeout(ticks: number): PathNavigation;
-
-        /**
-         * @since 2.2.1b93
-         */
-        isStuck(ticks: number): boolean;
+        setResultFunction(callback: PathNavigationResultFunction): PathNavigation;
     }
 
     /**
@@ -7121,6 +7282,28 @@ declare namespace Game {
      * @since 3.1.0b125
      */
     function getWorldsCount(): number;
+
+    /**
+     * Returns client player username from settings.
+     * @since 3.2.0b129
+     */
+    function getUsername(): string;
+    /**
+     * @since 3.2.0b129
+     */
+    function enterWorld(worldPath: string): boolean;
+    /**
+     * @since 3.2.0b129
+     */
+    function connectToServer(address: string, port: number, name?: Nullable<string>): boolean;
+    /**
+     * @since 3.2.0b129
+     */
+    function leaveWorld(): boolean;
+    /**
+     * @since 3.2.0b129
+     */
+    function closeDialogs(): void;
 }
 /**
  * Methods for manipulating player with world,
@@ -7343,6 +7526,45 @@ declare namespace GameObjectRegistry {
      * Same as {@link GameObjectRegistry.callForType} but for async operations.
      */
     function callForTypeSafe(type: string, what: string, ...params: any): any;
+}
+/**
+ * @since 3.2.0b129
+ */
+declare interface GameObjectManager {
+    getDimensionId(): number;
+    isServerSide(): boolean;
+    isDefaultScene(): boolean;
+    create(object: any): GameObjectHandle;
+    runStateUpdates(maxIterations?: number): boolean;
+    runDefaultTick(maxTimeUs: number): void;
+    setScopeLoaded(loaded: boolean): void;
+    isScopeLoaded(): boolean;
+    clearAllObjects(runLifeCycleCallbacks: boolean, isDestroy: boolean): void;
+    markChunkForUpdate(x: number, z: number): void;
+    // TODO: Should be exported probably...
+    /* static*/ getForDimension(dimensionId: number): GameObjectManager;
+    /* static*/ getGlobalForServer(): GameObjectManager;
+    /* static*/ getClientSide(): GameObjectManager;
+}
+
+/**
+ * @since 3.2.0b129
+ */
+declare interface GameObjectHandle {
+    getScene(): GameObjectManager;
+    getHandleValue(): number;
+    placeAsGlobal(): GameObjectHandle;
+    placeAtBlockPos(x: number, y: number, z: number): GameObjectHandle;
+    transferToScene(toScene: GameObjectManager): GameObjectHandle;
+    destroyNow(): boolean;
+    updateLoadedStateNow(): boolean;
+    destroyDeferred(): void;
+    isExpired(): boolean;
+    isAlive(): boolean;
+    isLoaded(): boolean;
+    isObjectCreated(): boolean;
+    getBlockPos(): GenericPos3;
+    getObject(): any;
 }
 /**
  * Module used to simplify generation tasks in mods logic.
@@ -7894,13 +8116,17 @@ declare namespace Item {
      * if input was a numeric ID.
      */
     function getNumericId(id: string | number): number;
+    /**
+     * @internal Use {@link Item.getNumericId} instead.
+     */
+    function getIntegerIdByNameId(nameId: string): number;
 
     /**
      * Gets NativeItem instance that can be used to apply some properties to the
      * item.
      * @param id string ID of the item
      * @returns NativeItem instance associated with this item.
-     * @deprecated
+     * @deprecated Since 3.1.1b127 every property became part of {@link Item}.
      */
     function getItemById(id: string): NativeItem;
 
@@ -7950,10 +8176,12 @@ declare namespace Item {
     }
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isFood(id: number | string): boolean;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getNutrition(id: number | string): number;
@@ -8013,6 +8241,7 @@ declare namespace Item {
     }
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isArmor(id: number | string): boolean;
@@ -8023,8 +8252,12 @@ declare namespace Item {
      * @since 2.4.0b119
      */
     function getArmorValue(id: number | string): number;
+    /**
+     * @param id string or numeric item ID
+     */
     function setArmorDamageable(id: number | string, damageable: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isArmorDamageable(id: number | string): boolean;
@@ -8041,6 +8274,7 @@ declare namespace Item {
     function createArmorItem(nameID: string, name: string, texture: TextureData, params: ArmorParams): NativeItem;
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isThrowable(id: number | string): boolean;
@@ -8063,10 +8297,12 @@ declare namespace Item {
     function isNativeItem(id: number): boolean;
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function setMaxStack(id: number | string, size: number): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function setMaxStackSize(id: number | string, size: number): void;
@@ -8083,6 +8319,15 @@ declare namespace Item {
      */
     function getMaxStack(id: number, data: number): number;
     /**
+     * @param id string item ID
+     * @param data specific item data, `0` by default
+     * @returns Maximum stack size for the specified item.
+     * @since 3.1.1b127
+     */
+    function getMaxStack(id: string, data?: number): number;
+    /**
+     * @param id string or numeric item ID
+     * @param data specific item data, `0` by default
      * @returns Maximum stack size for the specified item.
      * @since 3.1.1b127
      */
@@ -8090,10 +8335,10 @@ declare namespace Item {
 
     /**
      * @param id numeric item ID
-     * @param data item data
+     * @param data item data, since 3.1.1b127 could be optional, `0` by default
      * @returns Current item name.
      */
-    function getName(id: number, data: number): string;
+    function getName(id: number, data?: number, extra?: ItemExtraData): string;
     /**
      * @param id numeric item ID
      * @param data item data
@@ -8125,8 +8370,9 @@ declare namespace Item {
     /**
      * Adds item to creative inventory.
      * @param id string or numeric item ID
-     * @param count amount of the item to be added, generally should be 1
-     * @param data item data
+     * @param count amount of the item to be added, generally
+     * should be `1` (and by default too)
+     * @param data item data, `0` by default
      */
     function addToCreative(id: number | string, count?: number, data?: number, extra?: ItemExtraData): void;
     /**
@@ -8136,6 +8382,13 @@ declare namespace Item {
      * @param ids array of items in group
      */
     function addCreativeGroup(name: string, displayedName: string, ids: number[]): void;
+    /**
+     * Creates group of creative items. Displayed name taken from `name`.
+     * @param name name of group
+     * @param ids array of items in group
+     * @since 3.1.1b127
+     */
+    function addCreativeGroup(name: string, ids: number[]): void;
     /**
      * Adds or creates a creative group with specified item.
      * @param name name of group
@@ -8168,10 +8421,12 @@ declare namespace Item {
      */
     function setCreativeCategory(id: number | string, category: number): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getCategory(id: number | string): EItemCategory;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getCreativeCategory(id: number | string): EItemCategory;
@@ -8182,18 +8437,21 @@ declare namespace Item {
      * @param enchant enchant type defining when enchants can or cannot be
      * applied to this item, one of the {@link EEnchantType}
      * @param value quality of the enchants that are applied, the higher this 
-     * value is, the better enchants you get with the same level
+     * value is, the better enchants you get with the same level, since 3.1.1b127 could be optional
      */
-    function setEnchantType(id: number | string, enchant: number, value: number): void;
+    function setEnchantType(id: number | string, enchant: number, value?: number): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
-    function setEnchantibility(id: number | string, type: number, value: number): void;
+    function setEnchantability(id: number | string, type: number, value: number): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getEnchantSlot(id: number | string): number;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getEnchantValue(id: number | string): number;
@@ -8234,6 +8492,7 @@ declare namespace Item {
      */
     function setToolRender(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isToolRender(id: number | string): boolean;
@@ -8246,6 +8505,7 @@ declare namespace Item {
      */
     function setHandEquipped(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isHandEquipped(id: number | string): boolean;
@@ -8261,6 +8521,13 @@ declare namespace Item {
      * @returns Maximum damage value for the specified item.
      */
     function getMaxDamage(id: number | string): number;
+    /**
+     * @param id numeric item ID
+     * @param data specific item data, `0` by default
+     * @returns Maximum damage value for the specified item.
+     * @since 3.1.1b127
+     */
+    function getMaxDamage(id: number | string, data: number): number;
 
     /**
      * Sets item as glint (like enchanted tools or golden apple).
@@ -8269,6 +8536,8 @@ declare namespace Item {
      */
     function setGlint(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
+     * @param data specific item data, `0` by default
      * @since 3.1.1b127
      */
     function isGlint(id: number | string, data?: number, extra?: ItemExtraData): void;
@@ -8280,15 +8549,19 @@ declare namespace Item {
      */
     function setLiquidClip(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
+     * @param data specific item data, `0` by default
      * @since 3.1.1b127
      */
     function isLiquidClip(id: number | string, data?: number): boolean;
 
     /**
+     * @param id string or numeric item ID
      * @deprecated No longer supported. Probably?
      */
     function setStackedByData(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isStackedByData(id: number | string): boolean;
@@ -8300,39 +8573,42 @@ declare namespace Item {
      */
     function setAllowedInOffhand(id: number | string, allowed: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isAllowedInOffhand(id: number | string): boolean;
 
     /**
      * 
-     * @param id 
-     * @param should 
+     * @param id string or numeric item ID
      * @since 2.4.0b119
      */
     function setShouldDespawn(id: number | string, should: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isShouldDespawn(id: number | string): boolean;
 
     /**
      * 
-     * @param id 
-     * @param resistant 
+     * @param id string or numeric item ID
      * @since 2.4.0b119
      */
     function setFireResistant(id: number | string, resistant: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isFireResistant(id: number | string): boolean;
 
     /**
+     * @param id string or numeric item ID
      * @since 2.4.0b119
      */
     function setExplodable(id: number | string, explodable: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isExplodable(id: number | string): boolean;
@@ -8353,6 +8629,7 @@ declare namespace Item {
      */
     function setUseAnimation(id: number | string, animType: number): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function getUseAnimation(id: number | string): EItemAnimation;
@@ -8364,24 +8641,30 @@ declare namespace Item {
      */
     function setMaxUseDuration(id: number | string, duration: number): void;
     /**
+     * @param id string or numeric item ID
+     * @param data specific item data, `0` by default
      * @since 3.1.1b127
      */
-    function getMaxUseDuration(id: number | string): number;
+    function getMaxUseDuration(id: number | string, data?: number, extra?: ItemExtraData): number;
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function setRequiresIconOverride(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isRequiresIconOverride(id: number | string): boolean;
 
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function setMirroredSprite(id: number | string, enabled: boolean): void;
     /**
+     * @param id string or numeric item ID
      * @since 3.1.1b127
      */
     function isMirroredSprite(id: number | string): boolean;
@@ -8464,22 +8747,42 @@ declare namespace Item {
     function registerDispenseFunction(nameID: string | number, func: Callback.ItemDispensedFunction): void;
 
     /**
-     * Invoke click on the block in world.
+     * Invoke click on the block in world. Its designed for server-side
+     * mods interactions. Also internally calls `invokeUseItemOn`.
      * @param coords coords of click on the block
      * @param item item which used on the block
      * @param noModCallback if `true`, mod ItemUse callback will be not executed
      * @param entity player which clicked on the block
-     * @internal
      */
     function invokeItemUseOn(coords: Callback.ItemUseCoordinates, item: ItemInstance, noModCallback: boolean, entity: number): void;
 
     /**
-     * Invoke click on the block in world without target.
+     * Invoke click on the block in world without target. Its designed for server-side
+     * mods interactions. Also internally calls `invokeUseItemNoTarget`.
      * @param item item which used on the block
      * @param noModCallback if `true`, mod ItemUse callback will be not executed
-     * @internal
      */
     function invokeItemUseNoTarget(item: ItemInstance, noModCallback: boolean): void;
+
+    /**
+     * Used to determine whether or not calling {@link Item.registerNameOverrideFunction}
+     * is required, called internally with `true` from this function.
+     * @param forced can be disabled and enabled later
+     * @since 3.1.1b127
+     */
+    function setNameOverrideCallbackForced(id: string | number, forced: boolean): void;
+    /**
+     * @since 3.1.1b127
+     */
+    function overrideCurrentName(name: string): void;
+    /**
+     * @since 3.1.1b127
+     */
+    function overrideCurrentIcon(textureName: string, textureData: number): void;
+    /**
+     * @since 3.1.1b127
+     */
+    function getLastIconOverridePath(): string;
 
     /**
      * Class representing item used to set it's properties.
@@ -8648,14 +8951,19 @@ declare interface ItemContainerUiHandler extends UI.UiAbstractContainer {
  */
 declare class ItemContainer implements Recipes.WorkbenchField {
 	readonly isServer: boolean;
-	readonly slots: {[key: string]: ItemContainerSlot};
-	readonly transactionLock: any;
-	static loadClass(): void;
+	/**
+	 * @deprecated Use {@link ItemContainer.getParent} instead.
+	 */
+	parent: Nullable<TileEntity> | any;
+	readonly slots: Record<string, ItemContainerSlot>;
+	readonly networkData: SyncedNetworkData;
+
 	static registerScreenFactory(factoryName: string, factory: ItemContainer.UiScreenFactory): void;
 	static addClientEventListener(typeName: string, packetName: string, listener: ItemContainer.ClientEventListener): void;
 	static addClientOpenListener(typeName: string, listener: ItemContainer.ClientOnOpenListener): void;
 	static addClientCloseListener(typeName: string, listener: ItemContainer.ClientOnCloseListener): void;
 	static getClientContainerInstance(name: string): Nullable<ItemContainer>;
+
 	/**
 	 * Constructs a new {@link ItemContainer} object.
 	 */
@@ -8665,12 +8973,14 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 * deprecated {@link UI.Container} object.
 	 */
 	constructor(legacyContainer: UI.Container);
+
 	getNetworkEntity(): NetworkEntity;
 	getNetworkName(): string;
 	getUiAdapter(): ItemContainerUiHandler;
 	getWindow(): UI.IWindow;
 	getWindowContent(): UI.WindowContent;
 	removeEntity(): void;
+
 	/**
 	 * Sets container's parent object, for {@link TileEntity}'s
 	 * container it should be it reference, otherwise you can pass any
@@ -8688,19 +8998,25 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	setGlobalGetTransferPolicy(policy: ItemContainer.TransferPolicy): ItemContainer;
 	setSlotAddTransferPolicy(slotName: string, policy: ItemContainer.TransferPolicy): ItemContainer;
 	setSlotGetTransferPolicy(slotName: string, policy: ItemContainer.TransferPolicy): ItemContainer;
-	setGlobalDirtySlotListener(listener: ItemContainer.DirtySlotListener): ItemContainer;
-	setDirtySlotListener(listener: ItemContainer.DirtySlotListener): void;
+	getAddTransferPolicy(slot: string): ItemContainer.TransferPolicy;
+	getGetTransferPolicy(slot: string): ItemContainer.TransferPolicy;
 	/**
      * @since 2.4.0b122o1 (has problems with get resetter before)
 	 */
 	sealSlot(slotName: string): void;
 	sealAllSlots(): void;
-	getAddTransferPolicy(slot: string): ItemContainer.TransferPolicy;
-	getGetTransferPolicy(slot: string): ItemContainer.TransferPolicy;
+
+	setGlobalDirtySlotListener(listener: ItemContainer.DirtySlotListener): ItemContainer;
+	setDirtySlotListener(listener: ItemContainer.DirtySlotListener): void;
+	markSlotDirty(name: string): void;
+	markAllSlotsDirty(): void;
+
 	setGlobalBindingValidator(validator: ItemContainer.BindingValidator): void;
 	setBindingValidator(composedBindingName: string, validator: ItemContainer.BindingValidator): void;
 	getBindingValidator(composedBindingName: string): ItemContainer.BindingValidator;
+
 	runTransaction(transaction: ItemContainer.Transaction): void;
+
 	/**
 	 * Gets the slot by it's name. If a slot with specified name doesn't
 	 * exists, creates an empty one with specified name.
@@ -8713,8 +9029,7 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 * @deprecated Use {@link ItemContainer.getSlot} instead.
 	 */
 	getFullSlot(name: string): ItemContainerSlot;
-	markSlotDirty(name: string): void;
-	markAllSlotsDirty(): void;
+
 	/**
 	 * Sets slot's content by it's name from given slot object. If a slot with specified
 	 * name doesn't exist, a new slot with specified name and item will be created.
@@ -8726,23 +9041,31 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 * Set slot's content by it's name. If a slot with specified name doesn't
 	 * exists, creates new with specified name and item.
 	 * @param name slot name
-	 */
-	setSlot(name: string, id: number, count: number, data: number): void;
-	/**
-	 * Set slot's content by it's name. If a slot with specified name doesn't
-	 * exists, creates new with specified name and item.
-	 * @param name slot name
 	 * @param extra item extra data
 	 */
-	setSlot(name: string, id: number, count: number, data: number, extra: Nullable<ItemExtraData>): void;
-	addToSlot(name: string, id: number, count: number, data: number, extra: Nullable<ItemExtraData>, player: number): number;
-	getFromSlot(name: string, id: number, count: number, data: number, extra: Nullable<ItemExtraData>, player: number): number;
+	setSlot(name: string, id: number, count: number, data: number, extra?: Nullable<ItemExtraData>): void;
+	addToSlot(name: string, id: number, count: number, data: number, extra: Nullable<ItemExtraData>, playerUid: number): number;
+	getFromSlot(name: string, id: number, count: number, data: number, extra: Nullable<ItemExtraData>, playerUid: number): number;
+
 	/**
 	 * Sends changes in container to all clients.
 	 * Needs to be used every time when something changes in container.
 	 */
 	sendChanges(): void;
+
 	dropAt(region: BlockSource, x: number, y: number, z: number): void;
+	/**
+	 * Drops slot's contents on the specified coordinates and clears the
+	 * slot.
+	 * @param name slot name
+	 */
+	dropSlot(region: BlockSource, name: string, x: number, y: number, z: number): void;
+	/**
+	 * Clears slot's contents.
+	 * @param name slot name
+	 */
+	clearSlot(name: string): void;
+
 	/**
 	 * Validates all the slots in the container.
 	 */
@@ -8754,17 +9077,7 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 * @param name slot name
 	 */
 	validateSlot(name: string): void;
-	/**
-	 * Clears slot's contents.
-	 * @param name slot name
-	 */
-	clearSlot(name: string): void;
-	/**
-	 * Drops slot's contents on the specified coordinates and clears the
-	 * slot.
-	 * @param name slot name
-	 */
-	dropSlot(region: BlockSource, name: string, x: number, y: number, z: number): void;
+
 	/**
 	 * Sends event to move specified amount of items from the player inventory slot by given index
 	 * to container slot by given name. This event is sent from client to server,
@@ -8774,7 +9087,6 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 * @param amount item count to be retrieved from inventory slot
 	 */
 	sendInventoryToSlotTransaction(inventorySlot: number, slotName: string, amount: number): void;
-	handleInventoryToSlotTransaction(player: number, inventorySlot: number, slotName: string, amount: number): void;
 	/**
 	 * Sends event to move specified amount of items from one container slot to another by given names.
 	 * This event is sent from client to server, so you should use it only on the client side,
@@ -8784,7 +9096,6 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 * @param amount item count to be retrieved from container slot
 	 */
 	sendSlotToSlotTransaction(slot1: string, slot2: string, amount: number): void;
-	handleSlotToSlotTransaction(player: number, slot1: string, slot2: string, amount: number): void;
 	/**
 	 * Sends event to move specified amount of items from the container slot by given name
 	 * to player's inventory. The index of the inventory slot, where to put item, can't be specified,
@@ -8795,15 +9106,21 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 * @param amount item count to be retrieved from container slot
 	 */
 	sendSlotToInventoryTransaction(slot: string, amount: number): void;
-	handleSlotToInventoryTransaction(player: number, slotName: string, inventorySlot: number, amount: number): void;
-	sendDirtyClientBinding(key: string, value: ItemContainer.PrimitiveTypes): void;
-	handleDirtyBindingsPacket(client: NetworkClient, packet: org.json.JSONObject): void;
+
+	// TODO: Not exported in 3.2.0b129.
+	// handleSlotToSlotTransaction(player: number, slot1: string, slot2: string, amount: number): void;
+	// handleInventoryToSlotTransaction(player: number, inventorySlot: number, slotName: string, amount: number): void;
+	// handleSlotToInventoryTransaction(player: number, slotName: string, inventorySlot: number, amount: number): void;
+	// handleDirtyBindingsPacket(client: NetworkClient, packet: org.json.JSONObject): void;
+	// sendDirtyClientBinding(key: string, value: ItemContainer.PrimitiveTypes): void;
+
 	setBinding(composedBindingName: string, value: ItemContainer.PrimitiveTypes): void;
-	setClientBinding(composedBindingName: string, value: ItemContainer.PrimitiveTypes): void;
-	getBinding(composedBindingName: string): ItemContainer.PrimitiveTypes;
 	setBinding(elementName: string, bindingName: string, value: ItemContainer.PrimitiveTypes): void;
+	setClientBinding(composedBindingName: string, value: ItemContainer.PrimitiveTypes): void;
 	setClientBinding(elementName: string, bindingName: string, value: ItemContainer.PrimitiveTypes): void;
+	getBinding(composedBindingName: string): ItemContainer.PrimitiveTypes;
 	getBinding(elementName: string, bindingName: string): ItemContainer.PrimitiveTypes;
+
 	/**
 	 * Sets "value" binding value for the element. Used to set scales values.
 	 * @param elementName element name
@@ -8817,6 +9134,7 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 * element with specified name exist.
 	 */
 	getValue(elementName: string, value: number): Nullable<number>;
+
 	/**
 	 * Sets "text" binding value for the element. Used to set element's text.
 	 * @param elementName element name
@@ -8830,11 +9148,14 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 * element, or `null` if no element with specified name exist.
 	 */
 	getText(elementName: string): Nullable<string>;
+
 	setClientContainerTypeName(type: string): void;
 	getClientContainerTypeName(): string;
+
 	addServerEventListener(name: string, listener: ItemContainer.ServerEventListener): void;
 	addServerOpenListener(listener: ItemContainer.ServerOnOpenListener): void;
 	addServerCloseListener(listener: ItemContainer.ServerOnCloseListener): void;
+
 	/**
 	 * Sends packet from client container copy to server.
 	 */
@@ -8849,6 +9170,7 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 * Available only in server container events!
 	 */
 	sendResponseEvent(name: string, data: ItemContainer.PacketData | string): void;
+
 	/**
 	 * Opens UI for client.
 	 * @param client client in which UI will be open
@@ -8865,6 +9187,7 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 */
 	close(): void;
 	sendClosed(): void;
+
 	/**
 	 * @since 2.2.0b82
 	 */
@@ -8885,6 +9208,7 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 * @since 2.2.0b82
 	 */
 	isSlotSavingEnabled(name: string): boolean;
+
 	/**
 	 * @returns `false` if container supports multiplayer, `true` otherwise.
 	 */
@@ -8894,7 +9218,8 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	 */
 	asLegacyContainer(allSlots: boolean): UI.Container;
 	asLegacyContainer(): UI.Container;
-	setWorkbenchFieldPrefix(prefix: string): void;
+
+	setWorkbenchFieldPrefix(legacyWorkbenchFieldPrefix: string): void;
 	/**
 	 * @since 2.2.1b106
 	 */
@@ -8918,76 +9243,11 @@ declare class ItemContainer implements Recipes.WorkbenchField {
 	getWorkbenchFieldSize(): number;
 }
 
-declare class ItemContainerSlot implements UI.AbstractSlot {
-	count: number;
-	data: number;
-	extra: Nullable<ItemExtraData>;
-	id: number;
-	constructor(id: number, count: number, data: number);
-	constructor(id: number, count: number, data: number, extra: Nullable<ItemExtraData>);
-	constructor(item: ItemInstance);
-	constructor(json: org.json.JSONObject, convert: boolean);
-	constructor();
-	/**
-	 * @returns Slot name.
-	 */
-	getName(): string;
-	/**
-	 * @returns Container linked to the slot.
-	 */
-	getContainer(): ItemContainer;
-	/**
-	 * @returns Following {@link ItemContainerSlot} as {@link ItemInstance} object.
-	 */
-	asScriptable(): ItemInstance;
-	/**
-	 * @returns Following {@link ItemContainerSlot} as {@link org.json.JSONObject} instance.
-	 */
-	asJson(): org.json.JSONObject;
-	/**
-	 * @returns Whether the slot is empty or not.
-	 */
-	isEmpty(): boolean;
-	/**
-	 * Refreshes slot in UI.
-	 */
-	markDirty(): void;
-	/**
-	 * Clears slot contents.
-	 */
-	clear(): void;
-	/**
-	 * Resets slot if it's ID or count equals `0`.
-	 */
-	validate(): void;
-	/**
-	 * Drops slot contents in given world at given coords.
-	 */
-	dropAt(region: BlockSource, x: number, y: number, z: number): void;
-	/**
-	 * Sets slot contents.
-	 */
-	setSlot(id: number, count: number, data: number): void;
-	/**
-	 * Sets slot contents.
-	 */
-	setSlot(id: number, count: number, data: number, extra: Nullable<ItemExtraData>): void;
-	/**
-	 * Sets slot contents.
-	 */
-	set(id: number, count: number, data: number, extra: Nullable<ItemExtraData>): void;
-	/**
-	 * @since 2.2.0b82
-	 */
-	resetSavingEnabled(): void;
-	/**
-	 * @since 2.2.0b82
-	 */
-	setSavingEnabled(enabled: boolean): void;
-	/**
-	 * @since 2.2.0b82
-	 */
-	isSavingEnabled(): boolean;
+declare interface ItemContainerSlot extends UI.AbstractSlot {
+    id: number;
+    count: number;
+    data: number;
+    extra: Nullable<ItemExtraData>;
 	/**
 	 * @returns Numeric ID of the item in slot.
 	 */
@@ -9005,6 +9265,64 @@ declare class ItemContainerSlot implements UI.AbstractSlot {
 	 * or `null` if it is not present in the given item.
 	 */
 	getExtra(): Nullable<ItemExtraData>;
+	/**
+	 * @returns Slot name.
+	 */
+	getName(): string;
+	/**
+	 * @returns Container linked to the slot.
+	 */
+	getContainer(): ItemContainer;
+	/**
+	 * @returns Following {@link ItemContainerSlot} as {@link ItemInstance} object.
+	 */
+	asScriptable(): ItemInstance;
+	/**
+	 * @returns Whether the slot is empty or not.
+	 */
+	isEmpty(): boolean;
+
+	/**
+	 * Refreshes slot in UI.
+	 */
+	markDirty(): void;
+	/**
+	 * Clears slot contents.
+	 */
+	clear(): void;
+	/**
+	 * Resets slot if it's ID or count equals `0`.
+	 */
+	validate(): void;
+
+	/**
+	 * Drops slot contents in given world at given coords.
+	 */
+	dropAt(region: BlockSource, x: number, y: number, z: number): void;
+	/**
+	 * Sets slot contents.
+	 */
+	setSlot(id: number, count: number, data: number, extra?: Nullable<ItemExtraData>): void;
+	/**
+	 * Sets slot contents.
+	 */
+	set(id: number, count: number, data: number, extra: Nullable<ItemExtraData>): void;
+
+	/**
+	 * @since 2.2.0b82
+	 */
+	resetSavingEnabled(): void;
+	/**
+	 * @since 2.2.0b82
+	 */
+	setSavingEnabled(enabled: boolean): void;
+	/**
+	 * @since 2.2.0b82
+	 */
+	isSavingEnabled(): boolean;
+
+	// TODO: Not exported in 3.2.0b129.
+	// asJson(): org.json.JSONObject;
 }
 /**
  * Class representing item extra data. Used to store additional information
@@ -9018,7 +9336,7 @@ declare class ItemExtraData {
 	/**
 	 * Creates a copy of current {@link ItemExtraData} instance with the same contents.
 	 */
-	constructor(extraData?: ItemExtraData);
+	constructor(obj: ItemExtraData);
 	/**
 	 * Creates an {@link ItemExtraData} Java object instance
 	 * from given native item extra data object pointer,
@@ -9026,12 +9344,14 @@ declare class ItemExtraData {
 	 */
 	constructor(pointer: number);
 
-	asJson(): org.json.JSONObject;
 	/**
 	 * Creates a copy of current {@link ItemExtraData} object.
 	 * @returns A created copy of the data.
 	 */
 	copy(): ItemExtraData;
+	/**
+	 * @returns Pointer to this extra, could be used to clone it.
+	 */
 	getValue(): number;
 	/**
 	 * @returns `true`, if item extra exists and is not empty.
@@ -9072,15 +9392,12 @@ declare class ItemExtraData {
 	 * @returns Enchantment name by it's ID and level.
 	 * @since 2.2.1b94 (not worked before)
 	 */
-	getEnchantName(id: number, level: number): string;
-	getRawEnchants(): number[][];
+	getEnchantName(id: number, level?: number): string;
 	getEnchants(): { [id: number]: number };
 	/**
 	 * @returns All enchantments names separated by line breaks.
 	 */
 	getAllEnchantNames(): string;
-	getAllCustomData(): string;
-	setAllCustomData(data: string): void;
 	/**
 	 * @returns Item's custom name.
 	 */
@@ -9099,10 +9416,12 @@ declare class ItemExtraData {
 	 * @since 2.0.5b44
 	 */
 	setCompoundTag(tag: NBT.CompoundTag): void;
+	getAllCustomData(): string;
+	setAllCustomData(data: Nullable<string>): void;
 	/**
-	 * @returns Reference to itself to be used in sequential calls.
+	 * Removes all custom parameters from item extra data.
 	 */
-	putObject(name: string, value: any): ItemExtraData;
+	removeCustomData(): void;
 	/**
 	 * Puts some custom string parameter to the extra data of the item.
 	 * @param name parameter name
@@ -9138,6 +9457,10 @@ declare class ItemExtraData {
 	 * @returns Reference to itself to be used in sequential calls.
 	 */
 	putBoolean(name: string, bool: boolean): ItemExtraData;
+	/**
+	 * @returns Reference to itself to be used in sequential calls.
+	 */
+	putSerializable(name: string, obj: any): ItemExtraData;
 	/**
 	 * @param name parameter name
 	 * @param fallback default value to be returned if item extra data doesn't
@@ -9178,23 +9501,20 @@ declare class ItemExtraData {
 	 * one, fallback value otherwise. If fallback was not specified, `null` is returned.
 	 */
 	getBoolean(name: string, fallback?: boolean): Nullable<boolean>;
-	/**
-	 * @returns Reference to itself to be used in sequential calls.
-	 */
-	putSerializable(name: string, serializableObject: any): ItemExtraData;
 	getSerializable(name: string): any;
-	/**
-	 * Removes all custom parameters from item extra data.
-	 */
-	removeCustomData(): void;
-	isFinalizableInstance(): boolean;
+	asJson(): org.json.JSONObject;
 
-	static unwrapObject(extra: any): Nullable<ItemExtraData>;
-	static unwrapValue(extra: any): number;
-	static getValueOrNullPtr(extra: ItemExtraData): number;
-	static getExtraOrNull(pointer: number): Nullable<ItemExtraData>;
-	static cloneExtra(extra: Nullable<ItemExtraData>): Nullable<ItemExtraData>;
-	static fromJson(json: org.json.JSONObject): Nullable<ItemExtraData>;
+	// TODO: Not exported in 3.2.0b129.
+	// getRawEnchants(): number[][];
+	// putObject(name: string, value: Nullable<any>): ItemExtraData;
+	// isFinalizableInstance(): boolean;
+
+	// static unwrapObject(extra: any): Nullable<ItemExtraData>;
+	// static unwrapValue(extra: any): number;
+	// static getValueOrNullPtr(extra: ItemExtraData): number;
+	// static getExtraOrNull(pointer: number): Nullable<ItemExtraData>;
+	// static cloneExtra(extra: Nullable<ItemExtraData>): Nullable<ItemExtraData>;
+	// static fromJson(json: org.json.JSONObject): Nullable<ItemExtraData>;
 }
 
 /**
@@ -12265,21 +12585,67 @@ declare namespace Player {
     function setSelectedSlotId(slot: number): void;
 
     /**
+     * @since 3.2.0b129
+     * @returns `true` if player move input vector is NOT zero
+     */
+    function wantsMove(): boolean;
+    /**
+     * Returns data about moving player by look angle. One example:
+     * if player go forward - x is + 1, if go back - x is - 1,
+     * if staying - x is 0. Working even if player riding on any mob.
+     * @since 3.1.1b127 (since 3.2.0b129 returns GenericPos3)
+     */
+    function getMoveInputVector(): Vector | GenericPos3;
+    /**
+     * @since 3.2.0b129
+     */
+    function getMoveInputVectorX(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getMoveInputVectorY(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getMoveInputVectorZ(): number;
+
+    /**
      * @returns Current player's position.
      */
     function getPosition(): Vector;
-
     /**
-     * Returns data about moving player by look angle. One example: if player go forward - x is + 1, if go back - x is - 1, if staying - x is 0. Working even if player riding on any mob.
-     * @since 3.1.1b127
+     * @since 3.2.0b129
      */
-    function getMoveInputVector(): Vector
+    function getX(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getY(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getZ(): number;
 
     /**
      * Sets specified coordinates as player's position.
      * @deprecated Client-side only, use {@link Entity.setPosition} instead.
      */
     function setPosition(x: number, y: number, z: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setX} instead.
+     */
+    function setX(x: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setY} instead.
+     */
+    function setY(y: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setZ} instead.
+     */
+    function setZ(z: number): void;
 
     /**
      * Changes current player position by specified vector.
@@ -12292,6 +12658,18 @@ declare namespace Player {
      * @returns Currently {@link Vector} containing player's velocity.
      */
     function getVelocity(): Vector;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityX(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityY(): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getVelocityZ(): number;
 
     /**
      * Set player's velocity using velocity vector.
@@ -12301,6 +12679,21 @@ declare namespace Player {
      * @deprecated Client-side only, use {@link Entity.setVelocity} instead.
      */
     function setVelocity(x: number, y: number, z: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setVelocityX} instead.
+     */
+    function setVelocityX(x: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setVelocityY} instead.
+     */
+    function setVelocityY(y: number): void;
+    /**
+     * @since 3.2.0b129
+     * @deprecated Client-side only, use {@link Entity.setVelocityZ} instead.
+     */
+    function setVelocityZ(z: number): void;
 
     /**
      * Updates current entity's velocity by specified values.
@@ -12652,15 +13045,40 @@ declare namespace Player {
      * default zoom is `70`, values smaller means more closer look,
      * values higher means more further look, when is more than 180
      * view becomes flipped, which is kinda nice feature
+     * @since 3.2.0b129 (broken starts with 3.0.0b124)
      */
     function setFov(fov: number): void;
-
+    /**
+     * Overrides view zoom, to reset value call {@link Player.resetFov} to
+     * prevent override (you should do it when leaving a world or a little later).
+     * @param fov view zoom, can be any value in range [0, 360),
+     * default zoom is `70`, values smaller means more closer look,
+     * values higher means more further look, when is more than 180
+     * view becomes flipped, which is kinda nice feature
+     * @param applyModifiers apply effect/beacon modifiers or not, `false` by default
+     * @since 3.2.0b129
+     */
+    function setFov(fov: number, applyModifiers: boolean): void;
+    /**
+     * Returns FOV with or without modifiers, which can also be received via {@link Player.getFovModifier}.
+     * @param applyModifiers apply effect/beacon modifiers or not, `false` by default
+     * @since 3.2.0b129
+     */
+    function getFov(applyModifiers?: boolean): number;
+    /**
+     * @since 3.2.0b129
+     */
+    function getFovModifier(): number;
     /**
      * Resets view zoom to the initial value, should always be called
      * after overriding it.
      */
     function resetFov(): void;
 
+    /**
+     * @since 3.2.0b129
+     */
+    function getViewPerspective(): number;
     /**
      * Overrides view zoom, always call {@link Player.resetViewPerspective} to
      * prevent override (you should do it when leaving a world or a little later).
@@ -12669,7 +13087,6 @@ declare namespace Player {
      * @since 3.1.1b127
      */
     function setViewPerspective(perspective: number): void;
-
     /**
      * Resets view perspective to the initial value, should always be called
      * after overriding it.
@@ -14263,6 +14680,27 @@ declare namespace Resources {
 	 */
 	function getResourcePath(path: string): Nullable<string>;
 
+}
+/**
+ * @since 3.2.0b129
+ */
+declare class SamplingProfiler {
+    public constructor();
+    public addCurrentThread(name: string): void;
+    public setSamplingDelayNs(samplingDelayNs: number): void;
+    public setSamplingRate(samplesPerSec: number): void;
+    public setActive(newActive: boolean): void;
+    public setRecording(recording: boolean): void;
+    public activateAndRecord(): void;
+    public stopAndDeactivate(): void;
+    public setCfgSkipEmptySamples(cfgSkipEmptySamples: boolean): void;
+    public setCfgFilterFrames(cfgFilterFrames: boolean): void;
+    public setCfgGroupFunctions(cfgGroupFunctions: boolean): void;
+    public setCfgShortenPackageNames(cfgShortenPackageNames: boolean): void;
+    public setCfgAnnotateRootTime(cfgAnnotateRootTime: boolean): void;
+    public toStatInfoStr(): string;
+    public toFoldedStacksStr(): string;
+    public static writeStrDataToDefaultPerfFile(data: string, name?: string): void;
 }
 /**
  * Module used to save data between world sessions,
@@ -18850,6 +19288,8 @@ interface Updatable extends IUpdatableCommon {
  */
 declare const UpdatableAPI: typeof Updatable;
 
+declare type UpdatableOrFunction = IUpdatable | { (): void };
+
 /**
  * Experimental module used to create and manage scoped updatables.
  * Updatables provide the proper way to manage objects that update their
@@ -18858,41 +19298,42 @@ declare const UpdatableAPI: typeof Updatable;
  * @since 3.1.1b127
  */
 declare namespace UpdatableScheduler {
+    function isRawHandleAlive(handle: number): boolean;
+    /**
+     * @param tickUntil default `-1`
+     */
+    function scheduleByRawHandle(handle: number, tickAt: number, tickUntil?: number): void;
+    /**
+     * @param tickUntil default `-1`
+     */
+    function setRecurringScheduleByRawHandle(handle: number, tickAt: number, tickUntil?: number): void;
+    function clearScheduleByRawHandle(handle: number): void;
+
     function createNewScope(name: string): UpdatableSchedulerScope;
     function getMainServerScope(): UpdatableSchedulerScope;
     function getMainClientScope(): UpdatableSchedulerScope;
     /**
      * Creates updatable of given object on server, which will update every tick.
      */
-    function createOnServer(updatable: IUpdatable): UpdatableHandle;
+    function createOnServer(updatableOrFunction: UpdatableOrFunction): UpdatableHandle;
     /**
      * Provides a way to directly create server ticking function without linking to
      * any object. See {@link Callback} if you want to call method every tick instead.
      */
-    function createOnServer(func: () => void, thisObj?: Scriptable): UpdatableHandle;
+    function createOnServer(thisObj: Scriptable, func: () => void): UpdatableHandle;
     /**
      * Creates updatable of given object on client, which will update every local tick.
      */
-    function createOnClient(updatable: IUpdatable): UpdatableHandle;
+    function createOnClient(updatableOrFunction: UpdatableOrFunction): UpdatableHandle;
     /**
      * Provides a way to directly create server ticking function without linking to
      * any object. See {@link Callback} if you want to call method every tick instead.
      */
-    function createOnClient(func: () => void, thisObj?: Scriptable): UpdatableHandle;
+    function createOnClient(thisObj: Scriptable, func: () => void): UpdatableHandle;
+
     function destroyRawHandle(handle: number): boolean;
-    function getByRawHandle(): IUpdatable;
-    function getScopeByRawHandle(): UpdatableSchedulerScope;
-    /**
-     * @param tickAt 
-     * @param tickUntil default `-1`
-     */
-    function setRecurringScheduleByRawHandle(handle: number, tickAt: number, tickUntil: number): void;
-    /**
-     * @param tickAt 
-     * @param tickUntil default `-1`
-     */
-    function scheduleByRawHandle(handle: number, tickAt: number, tickUntil: number): void;
-    function isHandleAlive(handle: number): boolean;
+    function getByRawHandle(handle: number): IUpdatable;
+    function getScopeByRawHandle(handle: number): UpdatableSchedulerScope;
 }
 
 /**
@@ -18906,33 +19347,35 @@ declare class UpdatableSchedulerScope {
      * Set to `0` when scope is created, increases every tick by `1` with {@link executeTickForScope}.
      */
     public getCurrentTick(): number;
-    public createRawHandle(func: () => void, object?: Scriptable): number;
+
+    public createRawHandle(obj: Scriptable, func: () => void, ): number;
     /**
      * Provides a way to directly create scoped ticking function without linking to
      * any object, which will update when {@link executeTickForScope} is called by developer (excluding
      * {@link UpdatableScheduler.getMainServerScope} and {@link UpdatableScheduler.getMainClientScope}
      * scopes where updates called automatically).
      */
-    public create(func: () => void, thisObj?: Scriptable): UpdatableHandle;
+    public create(thisObj: Scriptable, func: () => void): UpdatableHandle;
     /**
      * Creates updatable of given object in scope, which will update when
      * {@link executeTickForScope} is called by developer (excluding
      * {@link UpdatableScheduler.getMainServerScope} and {@link UpdatableScheduler.getMainClientScope}
      * scopes where updates called automatically).
      */
-    public create(updatable: IUpdatable): UpdatableHandle;
-    public clearAll(): void;
+    public create(updatableOrFunction: UpdatableOrFunction): UpdatableHandle;
+
     /**
      * @param timeLimitUs default `-1`
      */
-    public executeTickForScope(tickNo: number, timeLimitUs?: number): void;
+    public executeTickForScope(tickNo: number, timeLimitUs: number): void;
+    public executeTickForScope(tickNo: number, timeLimitUs: number, destroyOnError: boolean): java.util.List<any>;
+    public clearAll(): void;
 }
 
 /**
  * @since 3.1.1b127
  */
 declare class UpdatableHandle {
-    public constructor(handle: number);
     /**
      * Unique updatable handle identifier, cannot be reused between sessions.
      */
@@ -18951,11 +19394,12 @@ declare class UpdatableHandle {
      * randomly from minimum to maximum, if not set, always uses minimum, default `-1`
      */
     public setRecurringSchedule(tickIn: number, tickUntil?: number): this;
+    public clearSchedule(): this;
     /**
      * Returns object that is being hold by this handle, can be both, script object in
      * which updatable is located (or `thisObj`) and java interface with single method.
      */
-    public getObject(): IUpdatable;
+    public getObject(): UpdatableOrFunction;
     public getScope(): UpdatableSchedulerScope;
     public destroy(): boolean;
 }
@@ -22145,6 +22589,22 @@ interface BlockPosition extends Vector {
 }
 
 /**
+ * @since 3.2.0b129
+ */
+declare interface GenericPos3 {
+    x: number;
+    y: number;
+    z: number;
+    side: number;
+    vec: GenericPos3;
+    relative: GenericPos3;
+    makeRelativePos(): GenericPos3;
+    /* static*/ makeWithSideAndRelative(x: number, y: number, z: number, side: number): GenericPos3;
+    /* static*/ parse(o: any, nullable: boolean): GenericPos3;
+    toScriptableObject(): any;
+}
+
+/**
  * Abstract two points in space between which a region,
  * usually parallelepipedic, is formed.
  */
@@ -22198,6 +22658,21 @@ interface ItemInstance {
      */
     extra?: ItemExtraData;
 }
+
+declare interface JavaItemInstance extends ItemInstance {
+    // XXX: There could be constructors, but its not exported.
+    setItem(id: number, count: number, data: number): void;
+    /* static*/ parse(obj: any, nullable: boolean): JavaItemInstance;
+    asJson(): org.json.JSONObject;
+    isEmpty(): boolean;
+    getExtraPtr(): number;
+    getMaxStackSize(): number;
+    getMaxDamage(): number;
+    getItemName(): string;
+    isGlint(): boolean;
+    getItemModel(): ItemModel;
+}
+
 
 /**
  * Array of three or four elements representing item ID, count, data and extra respectively.
