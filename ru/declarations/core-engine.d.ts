@@ -4809,12 +4809,30 @@ declare namespace Dimensions {
      * Interface representing terrain generator. All terrain generators found
      * in Inner Core API implement this interface.
      */
-    interface AbstractTerrainGenerator {}
+    abstract class AbstractTerrainGenerator {
+        getPointer(): number;
+        /**
+         * @since 3.2.0b129
+         */
+        setNoiseMap(name: string, generator: NoiseGenerator): void;
+        /**
+         * @since 3.2.0b129
+         */
+        getNoiseMap(name: string): NoiseGenerator;
+        /**
+         * @since 3.2.0b129
+         */
+        getNoise(name: string, x: number, z: number, seed?: number): number;
+        /**
+         * @since 3.2.0b129
+         */
+        getBiome(x: number, z: number, seed?: number): number;
+    }
 
     /**
      * Class representing terrain that consists of single biome.
      */
-    class MonoBiomeTerrainGenerator implements AbstractTerrainGenerator {
+    class MonoBiomeTerrainGenerator extends AbstractTerrainGenerator {
         /**
          * Constructs new {@link Dimensions.MonoBiomeTerrainGenerator MonoBiomeTerrainGenerator}
          * instance with no terrain layers.
@@ -4829,6 +4847,47 @@ declare namespace Dimensions {
          * layer
          */
         setBaseBiome(id: number): MonoBiomeTerrainGenerator;
+    }
+
+    /**
+     * @since 3.2.0b129
+     */
+    type HeightmapBlurShapeType = "cone" | "gaussian" | "box" | "triangle";
+
+    /**
+     * @since 3.2.0b129
+     */
+    class LayeredBiomeTerrainGenerator extends AbstractTerrainGenerator {
+        constructor(map: BiomeMap);
+        getBiomeNoiseCount(): number;
+        getBiomeNoiseMap(index: number): NoiseGenerator;
+        getBiomeNoise(index: number, x: number, z: number, seed?: number): number;
+        addPreLayer(minY: number, maxY: number): TerrainLayer;
+        addPostLayer(minY: number, maxY: number): TerrainLayer;
+        setHeightmapBlurRadius(radius: number): void;
+        getHeightmapBlurRadius(): number;
+        /**
+         * | Shape | ID |
+         * | --- | --- |
+         * | Cone | 0 |
+         * | Gaussian | 1 |
+         * | Box | 2 |
+         * | Triangle | 3 |
+         * @since 3.2.0b129
+         */
+        setHeightmapBlurShape(shape: number | HeightmapBlurShapeType): void;
+        /**
+         * | Shape | ID |
+         * | --- | --- |
+         * | Cone | 0 |
+         * | Gaussian | 1 |
+         * | Box | 2 |
+         * | Triangle | 3 |
+         * @since 3.2.0b129
+         */
+        getHeightmapBlurShape(): number;
+        setHeightmapBlurSigma(sigma: number): void;
+        getHeightmapBlurSigma(): number;
     }
 
     /**
@@ -4903,7 +4962,10 @@ declare namespace Dimensions {
         setConversion(conversion: NoiseConversion): NoiseLayer;
     }
 
-    type NoiseOctaveStringType = "perlin" | "gray" | "chess" | "sine_x" | "sine_y" | "sine_z" | "sine_xy" | "sine_yz" | "sine_xz" | "sine_xyz";
+    type NoiseOctaveStringType = "perlin" | "value" | "gray" | "chess" | "perlin_gradient" | "simplex" | "cellular"
+        | "worley" | "worley_f1" | "worley_f2" | "worley_f2_f1" | "worley_edge" | "worley_cell" | "ridged"
+        | "sine_x" | "sine_y" | "sine_z" | "sine_xy" | "sine_yz" | "sine_xz" | "sine_xyz";
+
     /**
      * Class representing noise octave. Each noise layer consists of multiple
      * noise octaves of different scale and weight.
@@ -4913,15 +4975,27 @@ declare namespace Dimensions {
          * Creates a new noise octave of specified type.
          * @param type numeric type constant or one of the following strings:
          * 
-         * **"perlin"** (0) is a general-purpose noise generator.
+         * **"value"** (legacy **"perlin"**) (0) is a general-purpose noise generator.
          * 
-         * Used to generate noise of completely random nature
-         * **"gray"** (1) 
+         * Used to generate noise of completely random nature:
+         * **"gray"** (1)
          * **"chess"** (2)
+         * 
+         * New undocumented types since 3.2.0b129:
+         * **"perlin_gradient"** (3)
+         * **"simplex"** (4)
+         * **"worley"** (5)
+         * **"cellular"** (5)
+         * **"worley_f1"** (5)
+         * **"worley_f2"** (6)
+         * **"worley_f2_f1"** (7)
+         * **"worley_edge"** (7)
+         * **"worley_cell"** (8)
+         * **"ridged"** (9)
          * 
          * The following sine noises are used to generate sinusoidal noise. 
          * Generally they should be used with some noise octaves of other types to avoid 
-         * too mathematical landscapes
+         * too mathematical landscapes:
          * **"sine_x"** (10) 
          * **"sine_y"** (11) 
          * **"sine_z"** (12) 
@@ -4941,6 +5015,41 @@ declare namespace Dimensions {
         setSeed(x: number, y: number, z: number): NoiseOctave;
 
         setConversion(conversion: NoiseConversion): NoiseOctave;
+    }
+
+
+    namespace BiomeMap {
+        /**
+         * @since 3.2.0b129
+         */
+        interface BiomeEntry {
+            pointer: number;
+            addTerrainLayer(minY: number, maxY: number): TerrainLayer;
+            addNoiseRange(min: number, max: number): this;
+            addNoiseRange(layerIndex: number, min: number, max: number): this;
+        }
+        /**
+         * @since 3.2.0b129
+         */
+        interface NoiseLayerEntry {
+            pointer: number;
+            setGenerator(generator: NoiseGenerator): this;
+            setBlend(blend: boolean, range: number): this;
+        }
+    }
+
+    /**
+     * @since 3.2.0b129
+     */
+    class BiomeMap {
+        constructor();
+        addBiome(biomeId: number): BiomeMap.BiomeEntry;
+        addNoiseLayer(): BiomeMap.NoiseLayerEntry;
+        /**
+         * Required to be called before map can be used in generators,
+         * entries and such can be modified only BEFORE calling it.
+         */
+        build(): void;
     }
 
     /**
@@ -4981,23 +5090,31 @@ declare namespace Dimensions {
     function transfer(entity: number, dimensionId: number): void;
 
     /**
-     * @returns JS object instance, containing all registered custom biomes.
+     * @returns Array, containing all registered custom biomes by names.
      * @since 2.2.1b93
      */
-    function getAllRegisteredCustomBiomes(): { [key: string]: CustomBiome };
+    function getAllRegisteredCustomBiomes(): Record<string, CustomBiome>;
 
     /**
-     * Function used to simplify the creation of terrain generator by passing
-     * a json-like structure as a single generator parameter.
-     * @param description object containing all the required generator information
+     * @returns Array, containing all registered custom dimensions by names.
+     * @since 3.0.0b126
      */
-    function newGenerator(description: {
+    function getAllRegisteredCustomDimensions(): Record<string, CustomDimension>;
+
+    type TerrainGeneratorType = "mono" | "layered";
+    type NoiseParamsDescriptorType = NoiseGeneratorParams | NoiseOctaveParams;
+
+    interface TerrainGeneratorParams {
+        /**
+         * Specifies what generator type to use. Equivalent to creating
+         * a generator instance, but via json.
+         */
+        type?: TerrainGeneratorType,
         /**
          * Specifies base generator, see {@link Dimensions.CustomGenerator CustomGenerator}
-         * constructor for details.
+         * constructor for details. Uses `"overworld"` by default.
          */
         base?: number | string,
-
         /**
          * Specifies whether to use vanilla biome surface cover blocks
          * (grass, sand, podzol, etc.).
@@ -5005,14 +5122,12 @@ declare namespace Dimensions {
          * See {@link Dimensions.CustomGenerator.setBuildVanillaSurfaces setBuildVanillaSurfaces} for details.
          */
         buildVanillaSurfaces?: boolean,
-
         /**
          * Specifies whether to generate minecraft vanilla structures.
          * 
          * See {@link Dimensions.CustomGenerator.setGenerateVanillaStructures setGenerateVanillaStructures} for details.
          */
         generateVanillaStructures?: boolean,
-
         /**
          * Can be either string for an existing dimensions (**"overworld"**,
          * **"nether"**, **"end"**) or -1 to disable mods generation.
@@ -5020,52 +5135,145 @@ declare namespace Dimensions {
          * See {@link Dimensions.CustomGenerator.setModGenerationBaseDimension setModGenerationBaseDimension} for details.
          */
         modWorldgenDimension?: number | string,
-
         /**
-         * Specifies what generator type to use. Default and the only currently
-         * available option is "mono", that is equivalent to creating a
-         * {@link MonoBiomeTerrainGenerator}.
+         * @since 3.2.0b129
          */
-        type?: string,
+        noises?: Record<string, NoiseGeneratorParams>;
+    }
 
+    interface MonoBiomeTerrainGeneratorParams extends TerrainGeneratorParams {
+        type?: "mono",
         /**
          * Sets base biome for the current terrain, applicable only to **"mono"**.
          */
         biome?: number,
-
         /**
          * An array of terrain layers descriptions, each one representing it's
          * own terrain layer.
          * 
          * See {@link Dimensions.MonoBiomeTerrainGenerator.addTerrainLayer MonoBiomeTerrainGenerator.addTerrainLayer} for details.
          */
-        layers?: TerrainLayerParams[]
+        layers?: TerrainLayerParams[];
+    }
 
-    }): CustomGenerator;
+    /**
+     * @since 3.2.0b129
+     */
+    interface BiomeNoiseLayerParams {
+        name?: string,
+        blendRange?: number;
+    }
+
+    /**
+     * @since 3.2.0b129
+     */
+    type BiomeNoiseLayerParamsType = BiomeNoiseLayerParams & ({
+        noise: string | NoiseParamsDescriptorType;
+    } | NoiseGeneratorParams);
+
+    /**
+     * @since 3.2.0b129
+     */
+    interface HeightmapBlurParams {
+        radius?: number,
+        shape?: number | HeightmapBlurShapeType,
+        sigma?: number;
+    }
+
+    /**
+     * @since 3.2.0b129
+     */
+    type BiomeNoiseRangeParams = [[number, number], ...[number, number][]];
+
+    /**
+     * @since 3.2.0b129
+     */
+    interface BiomeEntryParams {
+        /**
+         * Any of {@link BlockSource.getBiome} or {@link CustomBiome.id}.
+         */
+        id: number,
+        noiseRanges?: BiomeNoiseRangeParams,
+        layers?: TerrainLayerParams[];
+    }
+
+    /**
+     * @since 3.2.0b129
+     */
+    interface LayeredBiomeTerrainGeneratorParams extends TerrainGeneratorParams {
+        type?: "layered",
+        biomeNoise?: BiomeNoiseLayerParamsType[],
+        biomes: BiomeEntryParams[],
+        /**
+         * Radius or descriptive object.
+         */
+        heightmapBlur?: number | HeightmapBlurParams,
+        preLayers?: TerrainLayerParams[],
+        postLayers?: TerrainLayerParams[];
+    }
+
+    type TerrainGeneratorParamsType = MonoBiomeTerrainGeneratorParams
+        | LayeredBiomeTerrainGeneratorParams;
+
+    /**
+     * Function used to simplify the creation of terrain generator by passing
+     * a json-like structure as a single generator parameter.
+     * @param description object containing all the required generator information
+     */
+    function newGenerator(description: TerrainGeneratorParamsType): CustomGenerator;
 
     interface TerrainLayerParams {
         minY: number,
         maxY: number,
-        noise?: NoiseOctaveParams | NoiseLayerParams | NoiseGeneratorParams,
-        heightmap?: NoiseOctaveParams | NoiseLayerParams | NoiseGeneratorParams,
+        /**
+         * Since 3.2.0b129 could accept {@link TerrainGeneratorParams.noises} key as value.
+         */
+        noise?: string | NoiseParamsDescriptorType,
+        /**
+         * Since 3.2.0b129 could accept {@link TerrainGeneratorParams.noises} key as value.
+         */
+        heightmap?: string | NoiseParamsDescriptorType,
         yConversion?: NoiseConversionParams,
         material?: TerrainMaterialParams,
-        materials?: TerrainMaterialParams[],
+        materials?: TerrainMaterialParams[];
     }
 
     interface TerrainMaterialParams {
-        noise?: NoiseOctaveParams | NoiseLayerParams | NoiseGeneratorParams,
+        /**
+         * Since 3.2.0b129 could accept {@link TerrainGeneratorParams.noises} key as value.
+         */
+        noise?: string | NoiseParamsDescriptorType,
         base?: MaterialBlockData,
         cover?: MaterialBlockData,
         surface?: MaterialBlockData,
         filling?: MaterialBlockData,
-        diffuse?: number
+        diffuse?: number;
     }
 
-    interface NoiseGeneratorParams {
-        layers: NoiseLayerParams[],
-        conversion?: NoiseConversionParams,
+    interface INoiseGeneratorParams {
+        seed?: number,
+        antialias?: boolean,
+        grid?: number;
     }
+
+    interface LayeredNoiseGeneratorParams {
+        layers: NoiseLayerParams[],
+        conversion?: NoiseConversionParams;
+    }
+
+    /**
+     * @since 3.2.0b129
+     */
+    interface InheritedNoiseGeneratorParams {
+        /**
+         * One of {@link TerrainGeneratorParams.noises} keys or any named noise.
+         */
+        base: string,
+        conversion?: NoiseConversionParams;
+    }
+
+    type NoiseGeneratorParams = INoiseGeneratorParams
+        & (LayeredNoiseGeneratorParams | InheritedNoiseGeneratorParams | NoiseLayerParams);
 
     interface NoiseLayerParams {
         octaves: NoiseOctaveParams[] | {
@@ -5074,9 +5282,9 @@ declare namespace Dimensions {
             weight?: number,
             weight_factor?: number,
             scale_factor?: number,
-            scale?: number
+            scale?: number;
         },
-        conversion?: NoiseConversionParams
+        conversion?: NoiseConversionParams;
     }
 
     interface NoiseOctaveParams {
@@ -5088,7 +5296,7 @@ declare namespace Dimensions {
         scale?: Vec3Data,
         weight?: number,
         seed?: number,
-        conversion?: NoiseConversionParams
+        conversion?: NoiseConversionParams;
     }
 
     type NoiseConversionParams = string | Vec2Data[];
@@ -5115,7 +5323,6 @@ declare namespace Dimensions {
      * @since 3.1.0b126
      */
     function setEvaporatesLiquids(dimensionId: number, evaporates: boolean): void;
-
     /**
      * Function to set, has world tick of weather seasons or not. 
      * @param dimensionId numeric id of the dimension
@@ -5123,7 +5330,6 @@ declare namespace Dimensions {
      * @since 3.1.0b126
      */
     function setWeatherSeasons(dimensionId: number, seasons: boolean): void;
-
     /**
      * Function specifies whether the sky produces light (like in overworld) or not 
      * (like in the End or Nether).
@@ -5131,7 +5337,6 @@ declare namespace Dimensions {
      * @param hasSkyLight if true, the sky produces light in the dimension
      */
     function setHasSkylight(dimensionId: number, hasSkyLight: boolean): void;
-
     /**
      * Returns number between 0 and 7 (inclusive), which represents chance to spawn
      * slimes, equipped mobs, etc. (see {@link https://minecraft.wiki/w/Moon})
@@ -5139,7 +5344,6 @@ declare namespace Dimensions {
      * @since 3.1.0b126
      */
     function getMoonPhase(dimensionId: number): number;
-
     /**
      * Returns floating number in range [0, 1], which represents chance to spawn
      * slimes, equipped mobs, etc. (see {@link https://minecraft.wiki/w/Moon})
@@ -5147,42 +5351,36 @@ declare namespace Dimensions {
      * @since 3.1.0b126
      */
     function getMoonBrightness(dimensionId: number): number;
-
     /**
      * Function to enable or disable stars by nights.
      * @param dimensionId numeric id of the dimension
      * @since 3.1.0b126
      */
     function setShouldRenderStars(dimensionId: number, enabled: boolean): void;
-    
     /**
      * Function to enable or disable sun by days.
      * @param dimensionId numeric id of the dimension
      * @since 3.1.0b126
      */
     function setShouldRenderSun(dimensionId: number, enabled: boolean): void;
-
     /**
      * Function to enable or disable moon by nights.
      * @param dimensionId numeric id of the dimension
      * @since 3.1.0b126
      */
     function setShouldRenderMoon(dimensionId: number, enabled: boolean): void;
-
     /**
      * Function to enable or disable clouds.
      * @param dimensionId numeric id of the dimension
      * @since 3.1.0b126
      */
     function setShouldRenderClouds(dimensionId: number, enabled: boolean): void;
-
     /**
      * Sets star brightness.
      * @param interval number between 0 and 1
      * @since 3.2.0b129
      */
     function setStarBrightness(dimensionId: number, interval: number): void;
-
     /**
      * Resets star brightness.
      * @since 3.2.0b129
